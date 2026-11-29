@@ -1,0 +1,57 @@
+.calendar-feed-section {
+  gap: 1rem;
+}
+
+.calendar-feed-reveal {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.calendar-feed-create,
+.calendar-feed-edit {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.calendar-feed-create-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.calendar-feed-create-row .field {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.calendar-feed-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-bottom: 0.35rem;
+  font-size: 0.9rem;
+}
+
+.calendar-feed-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.calendar-feed-list li {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.calendar-feed-row-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
