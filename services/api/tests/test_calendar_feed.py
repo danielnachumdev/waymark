@@ -11,17 +11,27 @@ def _login(client: TestClient, email: str, password: str = "password1234") -> No
     assert res.status_code == 200, res.text
 
 
-def test_mint_rotate_revoke_and_public_ics() -> None:
+def _create_feed(
+    client: TestClient,
+    *,
+    name: str = "calendar",
+    redacted: bool = False,
+    expires_at: str | None = None,
+) -> dict:
+    body: dict = {"name": name, "redacted": redacted}
+    if expires_at is not None:
+        body["expires_at"] = expires_at
+    res = client.post("/api/me/calendar-feeds", json=body)
+    assert res.status_code == 201, res.text
+    return res.json()
+
+
+def test_multi_feeds_full_redacted_rename_revoke_and_public_ics() -> None:
     client = TestClient(create_app())
     bootstrap_owner(client)
-    status = client.get("/api/me/calendar-feed")
-    assert status.status_code == 200
-    assert status.json() == {
-        "active": False,
-        "created_at": None,
-        "last_accessed_at": None,
-        "revoked_at": None,
-    }
+    listed = client.get("/api/me/calendar-feeds")
+    assert listed.status_code == 200
+    assert listed.json() == []
 
     due = (datetime.now(UTC) + timedelta(days=2)).isoformat()
     owned = client.post(
@@ -52,16 +62,29 @@ def test_mint_rotate_revoke_and_public_ics() -> None:
         == 200
     )
 
-    created = client.post("/api/me/calendar-feed")
-    assert created.status_code == 201, created.text
-    token = created.json()["token"]
-    assert token.startswith("wcf_")
-    assert created.json()["active"] is True
-    assert "token" not in client.get("/api/me/calendar-feed").json()
-    assert client.post("/api/me/calendar-feed").status_code == 409
+    full = _create_feed(client, name="work")
+    redacted = _create_feed(client, name="busy", redacted=True)
+    assert full["token"].startswith("wcf_")
+    assert redacted["token"].startswith("wcf_")
+    assert full["redacted"] is False
+    assert redacted["redacted"] is True
+    assert full["expires_at"] is None
+    assert "token" not in client.get("/api/me/calendar-feeds").json()[0]
+
+    feeds = client.get("/api/me/calendar-feeds").json()
+    assert len(feeds) == 2
+    assert {f["name"] for f in feeds} == {"work", "busy"}
+
+    renamed = client.patch(
+        f"/api/me/calendar-feeds/{full['id']}",
+        json={"name": "office"},
+    )
+    assert renamed.status_code == 200, renamed.text
+    assert renamed.json()["name"] == "office"
+    assert renamed.json()["redacted"] is False
 
     guest = TestClient(create_app())
-    ics = guest.get(f"/api/public/calendar/{token}.ics")
+    ics = guest.get(f"/api/public/calendar/{full['token']}.ics")
     assert ics.status_code == 200, ics.text
     assert "text/calendar" in ics.headers["content-type"]
     body = ics.text
@@ -73,25 +96,35 @@ def test_mint_rotate_revoke_and_public_ics() -> None:
     assert "SUMMARY:No due" not in body
     assert "SUMMARY:Done due" not in body
 
-    redacted = guest.get(f"/api/public/calendar/{token}/redacted.ics")
-    assert redacted.status_code == 200, redacted.text
-    red_body = redacted.text
+    red_body = guest.get(f"/api/public/calendar/{redacted['token']}.ics").text
     assert "SUMMARY:Waymark task" in red_body
     assert "SUMMARY:Owner due" not in red_body
     assert "person@example.com" not in red_body
     assert f"/tasks/{owned_id}" not in red_body
 
-    rotated = client.post("/api/me/calendar-feed/rotate")
-    assert rotated.status_code == 200, rotated.text
-    new_token = rotated.json()["token"]
-    assert guest.get(f"/api/public/calendar/{token}.ics").status_code == 404
-    assert guest.get(f"/api/public/calendar/{new_token}.ics").status_code == 200
-    assert guest.get(f"/api/public/calendar/{new_token}/redacted.ics").status_code == 200
+    assert (
+        guest.get(f"/api/public/calendar/{full['token']}/redacted.ics").status_code
+        == 404
+    )
 
-    assert client.post("/api/me/calendar-feed/revoke").status_code == 200
-    assert guest.get(f"/api/public/calendar/{new_token}.ics").status_code == 404
-    assert guest.get(f"/api/public/calendar/{new_token}/redacted.ics").status_code == 404
+    revoked = client.post(f"/api/me/calendar-feeds/{full['id']}/revoke")
+    assert revoked.status_code == 200
+    assert revoked.json()["revoked_at"] is not None
+    remaining = client.get("/api/me/calendar-feeds").json()
+    assert len(remaining) == 1
+    assert remaining[0]["name"] == "busy"
+    assert guest.get(f"/api/public/calendar/{full['token']}.ics").status_code == 404
+    assert guest.get(f"/api/public/calendar/{redacted['token']}.ics").status_code == 200
     assert guest.get("/api/public/calendar/wcf_not-real.ics").status_code == 404
+
+
+def test_expired_feed_returns_404() -> None:
+    client = TestClient(create_app())
+    bootstrap_owner(client)
+    past = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+    feed = _create_feed(client, name="old", expires_at=past)
+    guest = TestClient(create_app())
+    assert guest.get(f"/api/public/calendar/{feed['token']}.ics").status_code == 404
 
 
 def test_shared_task_prefixed_in_sharee_feed() -> None:
@@ -121,15 +154,14 @@ def test_shared_task_prefixed_in_sharee_feed() -> None:
         json={"title": "Alex own", "priority": 2, "due_at": due},
     )
     assert mine.status_code == 201
-    feed = client.post("/api/me/calendar-feed")
-    assert feed.status_code == 201, feed.text
-    token = feed.json()["token"]
+    full = _create_feed(client, name="calendar")
+    redacted = _create_feed(client, name="busy", redacted=True)
 
     guest = TestClient(create_app())
-    body = guest.get(f"/api/public/calendar/{token}.ics").text
+    body = guest.get(f"/api/public/calendar/{full['token']}.ics").text
     assert "SUMMARY:Alex own" in body
     assert "SUMMARY:[Shared] Team deadline" in body
-    red = guest.get(f"/api/public/calendar/{token}/redacted.ics").text
+    red = guest.get(f"/api/public/calendar/{redacted['token']}.ics").text
     assert "SUMMARY:Alex own" not in red
     assert "Team deadline" not in red
     assert "SUMMARY:Waymark task" in red
