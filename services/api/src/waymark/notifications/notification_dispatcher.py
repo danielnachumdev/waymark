@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from waymark.auth.principal import Principal
 from waymark.models import Notification, Task, TaskWatch, User
-from waymark.push import PushDeliveryService
+from waymark.push.push_delivery_service import PushDeliveryService
 
 
 class NotificationDispatcher:

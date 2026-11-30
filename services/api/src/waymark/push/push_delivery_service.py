@@ -5,11 +5,10 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from waymark.api.preferences.preferences_codec import PreferencesCodec
 from waymark.models import Notification, PushSubscription, Task, User
+from waymark.push.push_kinds_resolver import PushKindsResolver
 from waymark.push.push_subscription_gateway import PushSubscriptionGateway
 from waymark.push.web_push_gateway import WebPushGateway
-from waymark.schemas.notifications import DEFAULT_NOTIFICATION_KINDS
 
 logger = logging.getLogger(__name__)
 
@@ -22,12 +21,12 @@ class PushDeliveryService:
         db: Session,
         *,
         http: WebPushGateway | None = None,
-        codec: PreferencesCodec | None = None,
+        kinds: PushKindsResolver | None = None,
     ) -> None:
         self._db = db
         self._subs = PushSubscriptionGateway(db)
         self._http = http or WebPushGateway()
-        self._codec = codec or PreferencesCodec()
+        self._kinds = kinds or PushKindsResolver()
 
     def deliver_for_notifications(self, rows: list[Notification]) -> None:
         if not rows:
@@ -60,15 +59,9 @@ class PushDeliveryService:
         if not user_ids:
             return {}
         users = self._db.scalars(select(User).where(User.id.in_(user_ids))).all()
-        defaults = frozenset(DEFAULT_NOTIFICATION_KINDS)
-        out: dict[int, frozenset[str]] = {}
-        for user in users:
-            prefs = self._codec.decode(user.preferences_json)
-            if prefs.push_notification_kinds is None:
-                out[user.id] = defaults
-            else:
-                out[user.id] = frozenset(prefs.push_notification_kinds)
-        return out
+        return {
+            user.id: self._kinds.kinds_for(user.preferences_json) for user in users
+        }
 
     def _subs_by_user(
         self, user_ids: list[int]
