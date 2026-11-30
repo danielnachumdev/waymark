@@ -8,7 +8,7 @@ import {
   googleMapsNavigateUrl,
   osmEmbedUrl,
   parseLocationArtifact,
-} from './locationArtifact.ts'
+} from './locationArtifact.mjs'
 
 describe('locationArtifact', () => {
   it('parses and encodes lat/lon JSON', () => {
