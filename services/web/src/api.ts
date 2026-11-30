@@ -485,9 +485,24 @@ export type UserPreferences = {
   custom_themes: CustomThemePreference[] | null
   task_sort_mode: TaskSortMode | null
   notification_kinds: string[] | null
+  push_notification_kinds: string[] | null
   notification_sort: NotificationSort | null
   date_format: DateFormat | null
   time_format: TimeFormat | null
+}
+
+export type PushSubscriptionRecord = {
+  id: number
+  endpoint: string
+  user_agent: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type PushSubscriptionCreate = {
+  endpoint: string
+  keys: { p256dh: string; auth: string }
+  user_agent?: string | null
 }
 
 function formatValidationItem(item: unknown): string {
@@ -569,6 +584,17 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(body),
     }),
+  getVapidPublicKey: () =>
+    request<{ public_key: string }>('/api/me/push/vapid-public-key'),
+  listPushSubscriptions: () =>
+    request<PushSubscriptionRecord[]>('/api/me/push/subscriptions'),
+  upsertPushSubscription: (body: PushSubscriptionCreate) =>
+    request<PushSubscriptionRecord>('/api/me/push/subscriptions', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  deletePushSubscription: (id: number) =>
+    request<void>(`/api/me/push/subscriptions/${id}`, { method: 'DELETE' }),
   listCalendarFeeds: () => request<CalendarFeed[]>('/api/me/calendar-feeds'),
   createCalendarFeed: (body: {
     name: string

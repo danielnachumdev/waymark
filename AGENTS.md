@@ -110,6 +110,19 @@ Per-user UI prefs sync via `GET`/`PATCH /api/me/preferences` (authenticated). St
 - **Server wins** when authenticated and a key is set; if the server key is empty, the SPA seeds once from `localStorage` (`waymark.theme` / `waymark.locale`).
 - Guests stay local-only; `localStorage` is a first-paint / pre-auth cache only.
 - **Add a key:** extend `schemas/preferences.py` allowlist + `PreferencesCodec`, add a client apply handler in `services/web/src/preferences.tsx`, mirror cache key if needed for FOUC.
+- **Notification delivery:** `notification_kinds` = in-app inbox channel; `push_notification_kinds` = Web Push channel. Account UI exposes the full type × channel matrix. Defaults match `DEFAULT_NOTIFICATION_KINDS` (claim/release off).
+
+## Web Push (PWA)
+
+Installed PWAs (and supporting browsers) can receive Web Push. Subscriptions live in `push_subscriptions`; send path is VAPID + `pywebpush` from `NotificationDispatcher` after in-app rows are created.
+
+| Env | Default | Meaning |
+| --- | ------- | ------- |
+| `VAPID_PUBLIC_KEY` | _(empty)_ | Application server public key (URL-safe base64). Empty → generate once as `vapid.json` beside the SQLite file (or `services/api/data/vapid.json`) for local/dev |
+| `VAPID_PRIVATE_KEY` | _(empty)_ | Matching private key; must be set together with public |
+| `VAPID_SUBJECT` | `mailto:admin@example.com` | VAPID `sub` claim (mailto: or https:) |
+
+Client: Account → enable push (permission + `PushManager.subscribe`) then `POST /api/me/push/subscriptions`. Service worker (`services/web/src/sw.ts`, injectManifest) handles `push` / `notificationclick`. iOS requires Home Screen install.
 
 ## SPA i18n
 

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from waymark.auth.principal import Principal
 from waymark.models import Notification, Task, TaskWatch, User
+from waymark.push.push_delivery_service import PushDeliveryService
 
 
 class NotificationDispatcher:
@@ -13,6 +14,7 @@ class NotificationDispatcher:
 
     def __init__(self, db: Session) -> None:
         self._db = db
+        self._push = PushDeliveryService(db)
 
     def notify_watchers(
         self,
@@ -125,6 +127,9 @@ class NotificationDispatcher:
             )
             self._db.add(row)
             rows.append(row)
+        if rows:
+            self._db.flush()
+            self._push.deliver_for_notifications(rows)
         return rows
 
     def _actor_user_id(self, actor: Principal | User) -> int:

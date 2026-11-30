@@ -6,6 +6,7 @@ import { CalendarFeedSection } from '../components/CalendarFeedSection'
 import { Alert } from '../components/Feedback'
 import { Icon } from '../components/Icon'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
+import { NotificationDeliverySection } from '../components/NotificationDeliverySection'
 import { PageHeader } from '../components/PageHeader'
 import { Section } from '../components/Section'
 import { ThemeStudio } from '../components/ThemeStudio'
@@ -161,6 +162,8 @@ export function AccountPage() {
           {t('auth:datetimePreview', { sample: datetimePreview })}
         </p>
       </Section>
+
+      <NotificationDeliverySection />
 
       <CalendarFeedSection />
 

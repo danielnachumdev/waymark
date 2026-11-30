@@ -9,6 +9,7 @@ from waymark.api.invites import invites_api
 from waymark.api.me_stats import me_stats_api
 from waymark.api.notifications import notifications_api
 from waymark.api.preferences import preferences_api
+from waymark.api.push_subscriptions import push_subscriptions_api
 from waymark.api.saved_views import saved_views_api
 from waymark.api.task_activity import task_activity_api
 from waymark.api.task_comments import task_comments_api
@@ -36,6 +37,7 @@ __all__ = [
     "preferences_api",
     "public_calendar_feed_api",
     "public_external_shares_api",
+    "push_subscriptions_api",
     "saved_views_api",
     "task_activity_api",
     "task_comments_api",
