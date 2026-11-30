@@ -9,6 +9,7 @@ export const HORIZON_IDS = Object.freeze([
   'week',
   'next_week',
   'month',
+  'next_month',
   'quarter',
   'year',
 ])
@@ -21,6 +22,7 @@ export const DUE_SECTION_IDS = Object.freeze([
   'week',
   'next_week',
   'month',
+  'next_month',
   'quarter',
   'year',
   'later',
@@ -49,8 +51,9 @@ export function endOfLocalDay(ref = new Date()) {
 
 /**
  * End of a named due horizon in the viewer's local timezone.
- * Week / next_week are Sunday-start (end Saturday). Quarter ends on the last day of Mar/Jun/Sep/Dec.
- * @param {'today' | 'tomorrow' | 'week' | 'next_week' | 'month' | 'quarter' | 'year'} horizon
+ * Week / next_week are Sunday-start (end Saturday). next_month is the last day of
+ * the following calendar month. Quarter ends on the last day of Mar/Jun/Sep/Dec.
+ * @param {'today' | 'tomorrow' | 'week' | 'next_week' | 'month' | 'next_month' | 'quarter' | 'year'} horizon
  * @param {Date} [ref]
  */
 export function endOfHorizon(horizon, ref = new Date()) {
@@ -82,6 +85,10 @@ export function endOfHorizon(horizon, ref = new Date()) {
     }
     case 'month': {
       const d = new Date(ref.getFullYear(), ref.getMonth() + 1, 0)
+      return endOfLocalDay(d)
+    }
+    case 'next_month': {
+      const d = new Date(ref.getFullYear(), ref.getMonth() + 2, 0)
       return endOfLocalDay(d)
     }
     case 'quarter': {
@@ -140,6 +147,7 @@ export function dueSectionForDueAt(dueAt, nowMs = Date.now()) {
   if (t <= endOfHorizon('week', now).getTime()) return 'week'
   if (t <= endOfHorizon('next_week', now).getTime()) return 'next_week'
   if (t <= endOfHorizon('month', now).getTime()) return 'month'
+  if (t <= endOfHorizon('next_month', now).getTime()) return 'next_month'
   if (t <= endOfHorizon('quarter', now).getTime()) return 'quarter'
   if (t <= endOfHorizon('year', now).getTime()) return 'year'
   return 'later'

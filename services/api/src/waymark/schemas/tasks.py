@@ -12,6 +12,7 @@ DueHorizon = Literal[
     "week",
     "next_week",
     "month",
+    "next_month",
     "quarter",
     "year",
     "exact",

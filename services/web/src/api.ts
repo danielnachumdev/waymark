@@ -85,6 +85,7 @@ export type Task = {
     | 'week'
     | 'next_week'
     | 'month'
+    | 'next_month'
     | 'quarter'
     | 'year'
     | 'exact'

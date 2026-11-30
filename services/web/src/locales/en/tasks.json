@@ -123,6 +123,7 @@
     "week": "This week",
     "next_week": "Next week",
     "month": "This month",
+    "next_month": "Next month",
     "quarter": "This quarter",
     "year": "This year",
     "exact": "Exact",
@@ -135,6 +136,7 @@
       "week": "Due this week",
       "next_week": "Due next week",
       "month": "Due this month",
+      "next_month": "Due next month",
       "quarter": "Due this quarter",
       "year": "Due this year"
     }
@@ -146,6 +148,7 @@
     "week": "This week",
     "next_week": "Next week",
     "month": "This month",
+    "next_month": "Next month",
     "quarter": "This quarter",
     "year": "This year",
     "later": "Later",

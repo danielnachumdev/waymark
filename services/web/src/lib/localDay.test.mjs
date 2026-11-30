@@ -82,6 +82,20 @@ describe('endOfHorizon', () => {
     assert.equal(end.getDate(), 30)
   })
 
+  it('next_month ends on last local day of the following month', () => {
+    const end = endOfHorizon('next_month', wed)
+    assert.equal(end.getMonth(), 11)
+    assert.equal(end.getDate(), 31)
+  })
+
+  it('next_month from December rolls into January', () => {
+    const dec = new Date(2026, 11, 15, 10, 0, 0, 0)
+    const end = endOfHorizon('next_month', dec)
+    assert.equal(end.getFullYear(), 2027)
+    assert.equal(end.getMonth(), 0)
+    assert.equal(end.getDate(), 31)
+  })
+
   it('quarter ends on last day of Q4 for November', () => {
     const end = endOfHorizon('quarter', wed)
     assert.equal(end.getMonth(), 11)
@@ -115,29 +129,37 @@ describe('dueSectionForDueAt / groupTasksByDueSection', () => {
     assert.equal(dueSectionForDueAt(null, now), 'none')
   })
 
-  it('classifies month / quarter / later (Q4: year end == quarter end)', () => {
+  it('classifies month / next_month / later (Q4: next month fills rest of year)', () => {
     // After next week (ends Sat 28), still in November → month
     assert.equal(dueSectionForDueAt(localIso(2026, 11, 29, 12), now), 'month')
     assert.equal(dueSectionForDueAt(localIso(2026, 11, 30, 12), now), 'month')
-    assert.equal(dueSectionForDueAt(localIso(2026, 12, 15, 12), now), 'quarter')
-    // In Q4, Dec 31 lands in quarter (year bucket empty until next year → later)
+    assert.equal(dueSectionForDueAt(localIso(2026, 12, 15, 12), now), 'next_month')
+    // In Nov, Dec 31 is next_month (coincides with quarter/year end)
     assert.equal(
       dueSectionForDueAt(endOfHorizon('year', new Date(now)).toISOString(), now),
-      'quarter',
+      'next_month',
     )
     assert.equal(dueSectionForDueAt(localIso(2027, 1, 5, 12), now), 'later')
   })
 
+  it('classifies quarter after next_month when the quarter still has room (e.g. October)', () => {
+    const oct = new Date(2026, 9, 10, 12, 0, 0, 0).getTime()
+    assert.equal(dueSectionForDueAt(localIso(2026, 10, 31, 12), oct), 'month')
+    assert.equal(dueSectionForDueAt(localIso(2026, 11, 15, 12), oct), 'next_month')
+    assert.equal(dueSectionForDueAt(localIso(2026, 12, 15, 12), oct), 'quarter')
+  })
+
   it('classifies year when due is after this quarter (e.g. March → June)', () => {
     const march = new Date(2026, 2, 10, 12, 0, 0, 0).getTime()
-    // In March, month/quarter both end Mar 31 — June is past quarter → year
+    // In March, month/quarter both end Mar 31; next_month ends Apr 30 — June → year
     assert.equal(dueSectionForDueAt(localIso(2026, 3, 31, 12), march), 'month')
+    assert.equal(dueSectionForDueAt(localIso(2026, 4, 15, 12), march), 'next_month')
     assert.equal(dueSectionForDueAt(localIso(2026, 6, 1, 12), march), 'year')
   })
 
-  it('prefers due_horizon=year over quarter when ends coincide (Q4)', () => {
+  it('prefers due_horizon intent over next_month when ends coincide (Q4)', () => {
     const yearEnd = endOfHorizon('year', new Date(now)).toISOString()
-    assert.equal(dueSectionForDueAt(yearEnd, now), 'quarter')
+    assert.equal(dueSectionForDueAt(yearEnd, now), 'next_month')
     assert.equal(
       dueSectionForTask({ due_at: yearEnd, due_horizon: 'year' }, now),
       'year',
@@ -146,18 +168,22 @@ describe('dueSectionForDueAt / groupTasksByDueSection', () => {
       dueSectionForTask({ due_at: yearEnd, due_horizon: 'quarter' }, now),
       'quarter',
     )
+    assert.equal(
+      dueSectionForTask({ due_at: yearEnd, due_horizon: 'next_month' }, now),
+      'next_month',
+    )
   })
 
   it('falls back to timestamp when due_horizon is missing or exact', () => {
     const yearEnd = endOfHorizon('year', new Date(now)).toISOString()
-    assert.equal(dueSectionForTask({ due_at: yearEnd }, now), 'quarter')
+    assert.equal(dueSectionForTask({ due_at: yearEnd }, now), 'next_month')
     assert.equal(
       dueSectionForTask({ due_at: yearEnd, due_horizon: null }, now),
-      'quarter',
+      'next_month',
     )
     assert.equal(
       dueSectionForTask({ due_at: yearEnd, due_horizon: 'exact' }, now),
-      'quarter',
+      'next_month',
     )
   })
 
@@ -234,7 +260,7 @@ describe('dueSectionForDueAt / groupTasksByDueSection', () => {
     )
   })
 
-  it('groups Q4 year-intent under year while quarter-intent stays quarter', () => {
+  it('groups Q4 year/quarter intent while legacy timestamp lands in next_month', () => {
     const yearEnd = endOfHorizon('year', new Date(now)).toISOString()
     const tasks = [
       { id: 'q', due_at: yearEnd, due_horizon: 'quarter', created_at: localIso(2026, 1, 2) },
@@ -244,14 +270,11 @@ describe('dueSectionForDueAt / groupTasksByDueSection', () => {
     const sections = groupTasksByDueSection(tasks, now)
     assert.deepEqual(
       sections.map((s) => s.id),
-      ['quarter', 'year'],
+      ['next_month', 'quarter', 'year'],
     )
     assert.deepEqual(
       sections.map((s) => s.tasks.map((t) => t.id)),
-      [
-        ['q', 'legacy'],
-        ['y'],
-      ],
+      [['legacy'], ['q'], ['y']],
     )
   })
 
