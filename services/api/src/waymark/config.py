@@ -60,6 +60,10 @@ class Settings(BaseSettings):
     db_pool_max_overflow: int = 30
     db_pool_timeout_seconds: float = 5.0
     db_pool_recycle_seconds: int = 1800
+    # Web Push (VAPID). Empty keys → generated once under data/vapid.json for local/dev.
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = "mailto:admin@example.com"
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -37,4 +37,5 @@ data/*.db
 data/*.db-*
 **/data/*.db
 **/data/*.db-*
+**/data/vapid.json
 *.db

@@ -59,6 +59,14 @@ class PreferencesCodec:
             )
         except HTTPException:
             notification_kinds = None
+        push_notification_kinds: list[str] | None
+        try:
+            push_notification_kinds = self._optional_notification_kinds(
+                data.get("push_notification_kinds"),
+                field_name="push_notification_kinds",
+            )
+        except HTTPException:
+            push_notification_kinds = None
         notification_sort: str | None
         try:
             notification_sort = self._optional_notification_sort(
@@ -82,6 +90,7 @@ class PreferencesCodec:
             custom_themes=customs,
             task_sort_mode=task_sort_mode,
             notification_kinds=notification_kinds,
+            push_notification_kinds=push_notification_kinds,
             notification_sort=notification_sort,
             date_format=date_format,
             time_format=time_format,
@@ -101,6 +110,8 @@ class PreferencesCodec:
             payload["task_sort_mode"] = prefs.task_sort_mode
         if prefs.notification_kinds is not None:
             payload["notification_kinds"] = list(prefs.notification_kinds)
+        if prefs.push_notification_kinds is not None:
+            payload["push_notification_kinds"] = list(prefs.push_notification_kinds)
         if prefs.notification_sort is not None:
             payload["notification_sort"] = prefs.notification_sort
         if prefs.date_format is not None:
@@ -118,6 +129,7 @@ class PreferencesCodec:
         custom_themes = current.custom_themes
         task_sort_mode = current.task_sort_mode
         notification_kinds = current.notification_kinds
+        push_notification_kinds = current.push_notification_kinds
         notification_sort = current.notification_sort
         date_format = current.date_format
         time_format = current.time_format
@@ -132,6 +144,11 @@ class PreferencesCodec:
         if "notification_kinds" in patch:
             notification_kinds = self._optional_notification_kinds(
                 patch["notification_kinds"]
+            )
+        if "push_notification_kinds" in patch:
+            push_notification_kinds = self._optional_notification_kinds(
+                patch["push_notification_kinds"],
+                field_name="push_notification_kinds",
             )
         if "notification_sort" in patch:
             notification_sort = self._optional_notification_sort(
@@ -155,6 +172,7 @@ class PreferencesCodec:
             custom_themes=custom_themes,
             task_sort_mode=task_sort_mode,
             notification_kinds=notification_kinds,
+            push_notification_kinds=push_notification_kinds,
             notification_sort=notification_sort,
             date_format=date_format,
             time_format=time_format,
@@ -264,13 +282,15 @@ class PreferencesCodec:
         return value
 
     @staticmethod
-    def _optional_notification_kinds(value: object | None) -> list[str] | None:
+    def _optional_notification_kinds(
+        value: object | None, *, field_name: str = "notification_kinds"
+    ) -> list[str] | None:
         if value is None:
             return None
         if not isinstance(value, list):
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_ENTITY,
-                "notification_kinds must be a list",
+                f"{field_name} must be a list",
             )
         cleaned: list[str] = []
         seen: set[str] = set()
@@ -278,7 +298,7 @@ class PreferencesCodec:
             if not isinstance(item, str) or item not in ALLOWED_NOTIFICATION_KINDS:
                 raise HTTPException(
                     status.HTTP_422_UNPROCESSABLE_ENTITY,
-                    "notification_kinds contains an unknown kind",
+                    f"{field_name} contains an unknown kind",
                 )
             if item in seen:
                 continue

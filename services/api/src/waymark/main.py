@@ -17,6 +17,7 @@ from waymark.api import (
     preferences_api,
     public_calendar_feed_api,
     public_external_shares_api,
+    push_subscriptions_api,
     saved_views_api,
     task_activity_api,
     task_comments_api,
@@ -82,6 +83,7 @@ def create_app() -> FastAPI:
     app.include_router(admin_backup_api.router)
     app.include_router(invites_api.router)
     app.include_router(preferences_api.router)
+    app.include_router(push_subscriptions_api.router)
     app.include_router(me_calendar_feed_api.router)
     app.include_router(me_stats_api.router)
     app.include_router(contacts_api.router)

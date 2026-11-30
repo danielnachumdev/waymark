@@ -64,6 +64,7 @@ const THEME_PERSIST_MS = 400
 export const TASK_SORT_MODE_STORAGE_KEY = 'waymark.taskSortMode'
 /** Guest / first-paint cache; authenticated users use `/api/me/preferences`. */
 export const NOTIFICATION_KINDS_STORAGE_KEY = 'waymark.notificationKinds'
+export const PUSH_NOTIFICATION_KINDS_STORAGE_KEY = 'waymark.pushNotificationKinds'
 export const NOTIFICATION_SORT_STORAGE_KEY = 'waymark.notificationSort'
 export const DATE_FORMAT_STORAGE_KEY = 'waymark.dateFormat'
 export const TIME_FORMAT_STORAGE_KEY = 'waymark.timeFormat'
@@ -78,6 +79,8 @@ type PreferencesContextValue = {
   setTaskSortMode: (mode: TaskSortMode) => void
   notificationKinds: NotificationKind[]
   setNotificationKinds: (kinds: NotificationKind[]) => void
+  pushNotificationKinds: NotificationKind[]
+  setPushNotificationKinds: (kinds: NotificationKind[]) => void
   notificationSort: NotificationSort
   setNotificationSort: (sort: NotificationSort) => void
   dateFormat: DateFormat
@@ -162,6 +165,24 @@ function storedNotificationKinds(): NotificationKind[] | null {
 function cacheNotificationKinds(kinds: NotificationKind[]) {
   try {
     localStorage.setItem(NOTIFICATION_KINDS_STORAGE_KEY, JSON.stringify(kinds))
+  } catch {
+    /* ignore quota / private mode */
+  }
+}
+
+function storedPushNotificationKinds(): NotificationKind[] | null {
+  try {
+    const value = localStorage.getItem(PUSH_NOTIFICATION_KINDS_STORAGE_KEY)
+    if (!value) return null
+    return normalizeNotificationKinds(JSON.parse(value))
+  } catch {
+    return null
+  }
+}
+
+function cachePushNotificationKinds(kinds: NotificationKind[]) {
+  try {
+    localStorage.setItem(PUSH_NOTIFICATION_KINDS_STORAGE_KEY, JSON.stringify(kinds))
   } catch {
     /* ignore quota / private mode */
   }
@@ -265,6 +286,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [notificationKinds, setNotificationKindsState] = useState<NotificationKind[]>(
     () => storedNotificationKinds() ?? [...DEFAULT_NOTIFICATION_KINDS],
   )
+  const [pushNotificationKinds, setPushNotificationKindsState] = useState<
+    NotificationKind[]
+  >(() => storedPushNotificationKinds() ?? [...DEFAULT_NOTIFICATION_KINDS])
   const [notificationSort, setNotificationSortState] = useState<NotificationSort>(
     () => storedNotificationSort() ?? 'newest',
   )
@@ -320,6 +344,13 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         ]
         cacheNotificationKinds(kinds)
         setNotificationKindsState(kinds)
+      }
+      if (next.push_notification_kinds != null) {
+        const kinds = normalizeNotificationKinds(next.push_notification_kinds) ?? [
+          ...DEFAULT_NOTIFICATION_KINDS,
+        ]
+        cachePushNotificationKinds(kinds)
+        setPushNotificationKindsState(kinds)
       }
       if (next.notification_sort) {
         cacheNotificationSort(next.notification_sort)
@@ -431,6 +462,20 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setNotificationKindsState(kinds)
     }
 
+    if (server.push_notification_kinds != null) {
+      const kinds = normalizeNotificationKinds(server.push_notification_kinds) ?? [
+        ...DEFAULT_NOTIFICATION_KINDS,
+      ]
+      cachePushNotificationKinds(kinds)
+      setPushNotificationKindsState(kinds)
+    } else {
+      const local = storedPushNotificationKinds()
+      const kinds = local ?? [...DEFAULT_NOTIFICATION_KINDS]
+      seed.push_notification_kinds = kinds
+      cachePushNotificationKinds(kinds)
+      setPushNotificationKindsState(kinds)
+    }
+
     if (server.notification_sort) {
       cacheNotificationSort(server.notification_sort)
       setNotificationSortState(server.notification_sort)
@@ -529,6 +574,16 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setNotificationKindsState(cleaned)
       cacheNotificationKinds(cleaned)
       void persist({ notification_kinds: cleaned })
+    },
+    [persist],
+  )
+
+  const setPushNotificationKinds = useCallback(
+    (kinds: NotificationKind[]) => {
+      const cleaned = normalizeNotificationKinds(kinds) ?? []
+      setPushNotificationKindsState(cleaned)
+      cachePushNotificationKinds(cleaned)
+      void persist({ push_notification_kinds: cleaned })
     },
     [persist],
   )
@@ -664,6 +719,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setTaskSortMode,
       notificationKinds,
       setNotificationKinds,
+      pushNotificationKinds,
+      setPushNotificationKinds,
       notificationSort,
       setNotificationSort,
       dateFormat,
@@ -688,6 +745,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setTaskSortMode,
       notificationKinds,
       setNotificationKinds,
+      pushNotificationKinds,
+      setPushNotificationKinds,
       notificationSort,
       setNotificationSort,
       dateFormat,

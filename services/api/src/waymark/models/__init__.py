@@ -7,6 +7,7 @@ from waymark.models.contact_nickname import ContactNickname
 from waymark.models.membership import Membership
 from waymark.models.notification import Notification
 from waymark.models.permission import Permission
+from waymark.models.push_subscription import PushSubscription
 from waymark.models.registration_invite import RegistrationInvite
 from waymark.models.role import Role
 from waymark.models.role_permission import RolePermission
@@ -30,6 +31,7 @@ __all__ = [
     "Membership",
     "Notification",
     "Permission",
+    "PushSubscription",
     "RegistrationInvite",
     "Role",
     "RolePermission",

@@ -35,6 +35,7 @@ KNOWN_PREFERENCE_KEYS: frozenset[str] = frozenset(
         "custom_themes",
         "task_sort_mode",
         "notification_kinds",
+        "push_notification_kinds",
         "notification_sort",
         "date_format",
         "time_format",
@@ -138,6 +139,7 @@ class UserPreferencesOut(BaseModel):
     custom_themes: list[CustomThemeOut] | None = None
     task_sort_mode: TaskSortMode | None = None
     notification_kinds: list[str] | None = None
+    push_notification_kinds: list[str] | None = None
     notification_sort: NotificationSortPreference | None = None
     date_format: DateFormatPreference | None = None
     time_format: TimeFormatPreference | None = None
@@ -153,6 +155,7 @@ class UserPreferencesPatch(BaseModel):
     custom_themes: list[dict[str, Any]] | None = Field(default=None)
     task_sort_mode: TaskSortMode | None = Field(default=None)
     notification_kinds: list[str] | None = Field(default=None)
+    push_notification_kinds: list[str] | None = Field(default=None)
     notification_sort: NotificationSortPreference | None = Field(default=None)
     date_format: DateFormatPreference | None = Field(default=None)
     time_format: TimeFormatPreference | None = Field(default=None)

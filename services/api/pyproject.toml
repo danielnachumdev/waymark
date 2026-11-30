@@ -17,6 +17,7 @@ dependencies = [
     "pwdlib[argon2]>=0.4.2",
     "pydantic-settings>=2.16.3",
     "python-multipart>=0.0.34",
+    "pywebpush>=2.5.0",
     "sqlalchemy>=2.1.9",
     "uvicorn[standard]>=0.54.0",
 ]
