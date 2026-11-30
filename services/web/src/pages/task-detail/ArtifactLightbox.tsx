@@ -8,6 +8,7 @@ import { hostnameOf, renderMarkdown } from '../../lib/markdown'
 import { useArtifactObjectUrl } from '../../lib/useArtifactObjectUrl'
 import { useArtifactText } from '../../lib/useArtifactText'
 import { ArtifactFullView } from './ArtifactFullView'
+import { ArtifactLocationPreview } from './ArtifactLocationPreview'
 import { PreviewLoading } from './PreviewLoading'
 import '../../components/MarkdownView.css'
 import './ArtifactLightbox.css'
@@ -19,6 +20,7 @@ type Props = {
 }
 
 function bodyClassFor(artifact: Artifact) {
+  if (artifact.kind === 'location') return 'artifact-fullview-media'
   if (artifact.kind === 'text' || artifact.kind === 'json') return 'artifact-fullview-text'
   switch (getArtifactPreviewKind(artifact)) {
     case 'pdf':
@@ -92,12 +94,19 @@ function TextBody({ taskId, artifact }: { taskId: string; artifact: Artifact }) 
 export function ArtifactLightbox({ taskId, artifact, onClose }: Props) {
   const { t } = useTranslation('artifacts')
   const inline = artifact.kind === 'text' || artifact.kind === 'json'
+  const isLocation = artifact.kind === 'location'
   const kind = getArtifactPreviewKind(artifact)
   const linkUrl = externalLinkUrl(artifact)
 
   return (
     <ArtifactFullView title={artifact.title} onClose={onClose} bodyClassName={bodyClassFor(artifact)}>
-      {inline ? (
+      {isLocation ? (
+        <ArtifactLocationPreview
+          title={artifact.title}
+          contentText={artifact.content_text}
+          variant="full"
+        />
+      ) : inline ? (
         <pre className="user-bidi" dir="auto">
           {artifact.content_text}
         </pre>

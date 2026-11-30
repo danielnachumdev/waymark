@@ -317,6 +317,78 @@ def test_artifact_link_and_missing() -> None:
     assert client.delete(f"/api/tasks/{task_id}/artifacts/99999").status_code == 404
 
 
+def test_artifact_location_crud_and_validation() -> None:
+    client = TestClient(create_app())
+    _bootstrap(client)
+    task_id = _create_task(client)
+
+    created = client.post(
+        f"/api/tasks/{task_id}/artifacts",
+        json={
+            "kind": "location",
+            "title": "Gate A",
+            "content_text": '{"lat": 32.0853, "lon": 34.7818}',
+        },
+    )
+    assert created.status_code == 201
+    body = created.json()
+    assert body["kind"] == "location"
+    assert body["storage_key"] is None
+    assert body["byte_size"] == 0
+    assert body["content_type"] == "application/json"
+    assert body["content_text"] == '{"lat":32.0853,"lon":34.7818}'
+    artifact_id = body["id"]
+
+    content = client.get(f"/api/tasks/{task_id}/artifacts/{artifact_id}/content")
+    assert content.status_code == 200
+    assert content.content == b'{"lat":32.0853,"lon":34.7818}'
+
+    patched = client.patch(
+        f"/api/tasks/{task_id}/artifacts/{artifact_id}",
+        json={"content_text": '{"lat": 31.5, "lon": 34.75}'},
+    )
+    assert patched.status_code == 200
+    assert patched.json()["content_text"] == '{"lat":31.5,"lon":34.75}'
+
+    library = client.get("/api/artifacts", params={"kind": "location", "limit": 10})
+    assert library.status_code == 200
+    lib = library.json()
+    assert lib["total"] == 1
+    assert lib["items"][0]["title"] == "Gate A"
+    assert lib["kind_counts"]["location"] == 1
+
+    assert (
+        client.post(
+            f"/api/tasks/{task_id}/artifacts",
+            json={"kind": "location", "title": "Missing coords"},
+        ).status_code
+        == 400
+    )
+    assert (
+        client.post(
+            f"/api/tasks/{task_id}/artifacts",
+            json={
+                "kind": "location",
+                "title": "Bad lat",
+                "content_text": '{"lat": 91, "lon": 0}',
+            },
+        ).status_code
+        == 400
+    )
+    assert (
+        client.post(
+            f"/api/tasks/{task_id}/artifacts",
+            json={
+                "kind": "location",
+                "title": "With blob",
+                "content_text": '{"lat": 0, "lon": 0}',
+                "content_base64": base64.b64encode(b"nope").decode("ascii"),
+            },
+        ).status_code
+        == 400
+    )
+
+
 def test_link_artifact_optional_screenshot(tmp_path: Path, monkeypatch) -> None:
     artifact_root = tmp_path / "arts"
     monkeypatch.setenv("ARTIFACT_LOCAL_ROOT", str(artifact_root))

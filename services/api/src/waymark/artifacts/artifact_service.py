@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from waymark.artifact_storage import ArtifactStorage, ArtifactStorageFactory
 from waymark.artifacts.artifact_gateway import ArtifactGateway
+from waymark.artifacts.location_artifact_payload import LocationArtifactPayload
 from waymark.auth.principal import Principal
 from waymark.auth.task_access_service import TaskAccessService
 from waymark.config import Settings, get_settings
@@ -258,7 +259,20 @@ class ArtifactService:
             return self._store_file_payload(task_id, body)
         if body.kind == "link":
             return self._prepare_link_payload(task_id, body)
+        if body.kind == "location":
+            return self._prepare_location_payload(body)
         return None, body.content_type, body.content_text, 0
+
+    def _prepare_location_payload(
+        self, body: ArtifactCreate
+    ) -> tuple[None, str, str, int]:
+        if body.content_base64:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "location artifacts do not accept content_base64",
+            )
+        payload = LocationArtifactPayload.parse(body.content_text)
+        return None, "application/json", payload.dump(), 0
 
     def _prepare_link_payload(
         self, task_id: int, body: ArtifactCreate
@@ -306,13 +320,24 @@ class ArtifactService:
                     status.HTTP_400_BAD_REQUEST,
                     "link artifacts require content_text URL",
                 )
-            artifact.content_text = body.content_text
+            if artifact.kind == "location":
+                payload = LocationArtifactPayload.parse(body.content_text)
+                artifact.content_text = payload.dump()
+                artifact.content_type = "application/json"
+                changes["content_type"] = artifact.content_type
+            else:
+                artifact.content_text = body.content_text
             changes["content_text"] = True
         if body.clear_blob:
             self._clear_blob(artifact)
             changes["content_cleared"] = True
             changes["byte_size"] = 0
         elif body.content_base64 is not None:
+            if artifact.kind == "location":
+                raise HTTPException(
+                    status.HTTP_400_BAD_REQUEST,
+                    "location artifacts do not accept content_base64",
+                )
             self._replace_blob(artifact, body)
             changes["content_replaced"] = True
             changes["byte_size"] = artifact.byte_size

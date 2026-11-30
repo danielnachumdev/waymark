@@ -6,11 +6,12 @@ import { Icon } from '../../components/Icon'
 import { Section } from '../../components/Section'
 import { artifactKindIcon } from '../../lib/artifactMedia'
 import { userBidiAttrs } from '../../lib/bidi'
+import { encodeLocationArtifact } from '../../lib/locationArtifact'
 import { useAction } from '../../lib/useAction'
 import { ArtifactRow } from './ArtifactRow'
 import './ArtifactsSection.css'
 
-const KINDS = ['text', 'link', 'file'] as const
+const KINDS = ['text', 'link', 'file', 'location'] as const
 type Kind = (typeof KINDS)[number]
 
 async function fileToBase64(file: File): Promise<string> {
@@ -49,12 +50,16 @@ export function ArtifactsSection({
   const [kind, setKind] = useState<Kind>('text')
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
+  const [lat, setLat] = useState('')
+  const [lon, setLon] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const { busy, error, setError, run } = useAction()
 
   function reset() {
     setTitle('')
     setText('')
+    setLat('')
+    setLon('')
     setFile(null)
     setOpen(false)
   }
@@ -85,6 +90,22 @@ export function ArtifactsSection({
                 content_type: file.type || 'image/png',
               }
             : {}),
+        })
+      } else if (kind === 'location') {
+        if (!title.trim()) throw new Error(t('errors.needTitle'))
+        const latN = Number(lat)
+        const lonN = Number(lon)
+        if (!Number.isFinite(latN) || latN < -90 || latN > 90) {
+          throw new Error(t('errors.needLat'))
+        }
+        if (!Number.isFinite(lonN) || lonN < -180 || lonN > 180) {
+          throw new Error(t('errors.needLon'))
+        }
+        await api.addArtifact(taskId, {
+          kind: 'location',
+          title: title.trim(),
+          content_text: encodeLocationArtifact(latN, lonN),
+          content_type: 'application/json',
         })
       } else {
         if (!title.trim()) throw new Error(t('errors.needTitle'))
@@ -203,6 +224,37 @@ export function ArtifactsSection({
                 />
               </label>
             </>
+          ) : kind === 'location' ? (
+            <div className="location-fields">
+              <label className="field">
+                <span>{t('latitude')}</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min={-90}
+                  max={90}
+                  value={lat}
+                  onChange={(e) => setLat(e.target.value)}
+                  placeholder={t('latitudePlaceholder')}
+                  required
+                />
+              </label>
+              <label className="field">
+                <span>{t('longitude')}</span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min={-180}
+                  max={180}
+                  value={lon}
+                  onChange={(e) => setLon(e.target.value)}
+                  placeholder={t('longitudePlaceholder')}
+                  required
+                />
+              </label>
+            </div>
           ) : (
             <label className="field">
               <span>{t('content')}</span>

@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-_VALID_KINDS = frozenset({"text", "link", "file", "json"})
+_VALID_KINDS = frozenset({"text", "link", "file", "json", "location"})
 _VALID_SORTS = frozenset(
     {"newest", "oldest", "largest", "smallest", "name", "task"}
 )

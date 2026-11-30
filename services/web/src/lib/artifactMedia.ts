@@ -7,6 +7,7 @@ const KIND_ICONS: Record<string, IconName> = {
   link: 'link',
   file: 'file',
   json: 'text',
+  location: 'mapPin',
 }
 
 export function artifactKindIcon(kind: string): IconName {
@@ -137,6 +138,9 @@ export function externalLinkUrl(artifact: ViewableArtifact): string | null {
  * Links only qualify with an attached screenshot; otherwise they just open.
  */
 export function isViewableArtifact(artifact: ViewableArtifact): boolean {
+  if (artifact.kind === 'location') {
+    return Boolean(artifact.content_text?.trim())
+  }
   if (artifact.kind === 'text' || artifact.kind === 'json') {
     return Boolean(artifact.content_text?.trim())
   }

@@ -730,7 +730,7 @@ export const api = {
   addArtifact: (
     id: string,
     body: {
-      kind: 'link' | 'text' | 'file' | 'json'
+      kind: 'link' | 'text' | 'file' | 'json' | 'location'
       title: string
       content_text?: string
       content_base64?: string
@@ -861,7 +861,7 @@ export const api = {
     id: string,
     body: string,
     attachments?: Array<{
-      kind: 'link' | 'text' | 'file' | 'json'
+      kind: 'link' | 'text' | 'file' | 'json' | 'location'
       title: string
       content_text?: string | null
       content_base64?: string | null
@@ -884,7 +884,7 @@ export const api = {
     id: string,
     commentId: number,
     body: {
-      kind: 'link' | 'text' | 'file' | 'json'
+      kind: 'link' | 'text' | 'file' | 'json' | 'location'
       title: string
       content_text?: string | null
       content_base64?: string | null

@@ -16,3 +16,9 @@
   padding: 0;
   list-style: none;
 }
+
+.location-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.65rem;
+}
