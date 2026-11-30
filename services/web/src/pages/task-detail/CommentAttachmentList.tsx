@@ -7,6 +7,7 @@ import { artifactKindIcon, externalLinkUrl, isViewableArtifact } from '../../lib
 import { hostnameOf } from '../../lib/markdown'
 import { ArtifactFilePreview } from './ArtifactFilePreview'
 import { ArtifactLightbox } from './ArtifactLightbox'
+import { ArtifactLocationPreview } from './ArtifactLocationPreview'
 import { artifactAnchorId } from './commentAnchors'
 import './ArtifactRow.css'
 import './CommentAttachmentList.css'
@@ -58,6 +59,10 @@ function AttachmentCard({ taskId, art }: { taskId: string; art: Artifact }) {
         <pre className="comment-attachment-text" dir="auto">
           {inlineText}
         </pre>
+      ) : art.kind === 'location' ? (
+        <div className="comment-attachment-preview">
+          <ArtifactLocationPreview title={art.title} contentText={art.content_text} />
+        </div>
       ) : (
         <div className="comment-attachment-preview">
           <ArtifactFilePreview taskId={taskId} artifact={art} />

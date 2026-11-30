@@ -156,7 +156,7 @@ class TaskEventOut(BaseModel):
 
 
 class ArtifactCreate(BaseModel):
-    kind: str = Field(pattern="^(link|text|file|json)$")
+    kind: str = Field(pattern="^(link|text|file|json|location)$")
     title: str = Field(min_length=1, max_length=300)
     content_text: str | None = None
     # Base64-encoded bytes for kind=file, optional screenshot on kind=link,

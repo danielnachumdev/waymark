@@ -30,6 +30,7 @@ const EMPTY_KIND_COUNTS: Record<ArtifactKindFilter, number> = {
   text: 0,
   link: 0,
   file: 0,
+  location: 0,
 }
 
 export function ArtifactsPage() {
@@ -81,6 +82,7 @@ export function ArtifactsPage() {
       text: counts.text ?? 0,
       link: counts.link ?? 0,
       file: counts.file ?? 0,
+      location: counts.location ?? 0,
     })
   }, [])
 

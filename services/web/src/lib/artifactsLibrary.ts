@@ -1,6 +1,6 @@
 import type { Artifact } from '../api'
 
-export const ARTIFACT_KIND_FILTERS = ['all', 'text', 'link', 'file'] as const
+export const ARTIFACT_KIND_FILTERS = ['all', 'text', 'link', 'file', 'location'] as const
 export type ArtifactKindFilter = (typeof ARTIFACT_KIND_FILTERS)[number]
 
 export const ARTIFACT_SORTS = [

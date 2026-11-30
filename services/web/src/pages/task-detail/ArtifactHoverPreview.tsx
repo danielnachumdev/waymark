@@ -7,6 +7,7 @@ import { userBidiAttrs } from '../../lib/bidi'
 import { hostnameOf, renderMarkdown } from '../../lib/markdown'
 import { useArtifactObjectUrl } from '../../lib/useArtifactObjectUrl'
 import { useArtifactText } from '../../lib/useArtifactText'
+import { ArtifactLocationPreview } from './ArtifactLocationPreview'
 import { PreviewLoading } from './PreviewLoading'
 import '../../components/MarkdownView.css'
 import './ArtifactHoverPreview.css'
@@ -79,6 +80,7 @@ function BlobMedia({ taskId, artifact }: Props) {
 }
 
 function hintKey(artifact: Artifact) {
+  if (artifact.kind === 'location') return 'refPreview.clickOpen'
   if (externalLinkUrl(artifact)) return 'refPreview.clickLink'
   const kind = getArtifactPreviewKind(artifact)
   if (kind === 'audio' || kind === 'video') return 'refPreview.clickPlay'
@@ -88,6 +90,7 @@ function hintKey(artifact: Artifact) {
 export function ArtifactHoverPreview({ taskId, artifact }: Props) {
   const { t } = useTranslation(['tasks', 'artifacts'])
   const inline = artifact.kind === 'text' || artifact.kind === 'json'
+  const isLocation = artifact.kind === 'location'
   const kind = getArtifactPreviewKind(artifact)
   const link = externalLinkUrl(artifact)
   const typeLabel = link
@@ -97,7 +100,13 @@ export function ArtifactHoverPreview({ taskId, artifact }: Props) {
   return (
     <>
       <div className="hover-media">
-        {inline ? (
+        {isLocation ? (
+          <ArtifactLocationPreview
+            title={artifact.title}
+            contentText={artifact.content_text}
+            variant="hover"
+          />
+        ) : inline ? (
           <pre className="hover-media-text" dir="auto">
             {snippet(artifact.content_text ?? '')}
           </pre>
@@ -108,7 +117,7 @@ export function ArtifactHoverPreview({ taskId, artifact }: Props) {
         )}
       </div>
       <footer className="hover-card-foot">
-        <Icon name={link ? 'link' : 'paperclip'} size={12} />
+        <Icon name={isLocation ? 'mapPin' : link ? 'link' : 'paperclip'} size={12} />
         <span className="hover-card-title truncate">{artifact.title}</span>
         <span className="muted">{typeLabel}</span>
       </footer>

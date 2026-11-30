@@ -7,8 +7,13 @@ import { artifactKindIcon } from '../../lib/artifactMedia'
 import { artifactDisplayBytes } from '../../lib/artifactsLibrary'
 import { useConfirm } from '../../lib/dialogs'
 import { formatBytes, formatDateTime, formatRelative, humanize } from '../../lib/format'
+import {
+  googleMapsNavigateUrl,
+  parseLocationArtifact,
+} from '../../lib/locationArtifact'
 import { ArtifactEnlargeButton, ArtifactFullView } from './ArtifactFullView'
 import { ArtifactFilePreview } from './ArtifactFilePreview'
+import { ArtifactLocationPreview } from './ArtifactLocationPreview'
 import { artifactAnchorId } from './commentAnchors'
 import './ArtifactRow.css'
 
@@ -56,11 +61,16 @@ export function ArtifactRow({
   const { t } = useTranslation('artifacts')
   const confirm = useConfirm()
   const [textFullView, setTextFullView] = useState(false)
+  const [locationFullView, setLocationFullView] = useState(false)
   const screenshotInputRef = useRef<HTMLInputElement>(null)
   const kindKey = `kind.${a.kind}`
   const kindLabel = t(kindKey, { defaultValue: humanize(a.kind) })
   const sizeBytes = artifactDisplayBytes(a)
-  const showTextBody = Boolean(a.content_text && a.kind !== 'file' && a.kind !== 'link')
+  const isLocation = a.kind === 'location'
+  const location = isLocation ? parseLocationArtifact(a.content_text) : null
+  const showTextBody = Boolean(
+    a.content_text && a.kind !== 'file' && a.kind !== 'link' && !isLocation,
+  )
   const isLink = a.kind === 'link'
   const hasScreenshot = Boolean(isLink && a.storage_key)
   const isGrid = layout === 'grid'
@@ -124,6 +134,18 @@ export function ArtifactRow({
           title={t('openLink')}
         >
           <Icon name="external" />
+        </a>
+      )}
+      {location && (
+        <a
+          className="icon-btn"
+          href={googleMapsNavigateUrl(location)}
+          target="_blank"
+          rel="noreferrer noopener"
+          aria-label={t('navigateNamed', { title: a.title })}
+          title={t('navigate')}
+        >
+          <Icon name="mapPin" />
         </a>
       )}
       {a.can_modify && isLink && (
@@ -249,6 +271,15 @@ export function ArtifactRow({
           </div>
         </div>
       )}
+      {isLocation && (
+        <div className="artifact-body">
+          <ArtifactLocationPreview
+            title={a.title}
+            contentText={a.content_text}
+            onEnlarge={() => setLocationFullView(true)}
+          />
+        </div>
+      )}
       {isLink && a.content_text && !isUrl(a.content_text) && (
         <UserBidiText
           text={a.content_text}
@@ -265,6 +296,19 @@ export function ArtifactRow({
           bodyClassName="artifact-fullview-text"
         >
           <UserBidiText text={a.content_text} as="pre" />
+        </ArtifactFullView>
+      )}
+      {locationFullView && (
+        <ArtifactFullView
+          title={a.title}
+          onClose={() => setLocationFullView(false)}
+          bodyClassName="artifact-fullview-media"
+        >
+          <ArtifactLocationPreview
+            title={a.title}
+            contentText={a.content_text}
+            variant="full"
+          />
         </ArtifactFullView>
       )}
     </li>

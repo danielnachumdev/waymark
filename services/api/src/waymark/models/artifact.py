@@ -11,7 +11,7 @@ class Artifact(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"))
-    # link | text | file | json
+    # link | text | file | json | location
     kind: Mapped[str] = mapped_column(String(32))
     title: Mapped[str] = mapped_column(String(300))
     content_text: Mapped[str | None] = mapped_column(Text, nullable=True)
