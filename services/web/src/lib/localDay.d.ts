@@ -6,6 +6,7 @@ export const HORIZON_IDS: readonly [
   'week',
   'next_week',
   'month',
+  'next_month',
   'quarter',
   'year',
 ]
@@ -17,6 +18,7 @@ export const DUE_SECTION_IDS: readonly [
   'week',
   'next_week',
   'month',
+  'next_month',
   'quarter',
   'year',
   'later',
