@@ -173,7 +173,11 @@ export function AppLayout({
           {
             id: 'admin',
             label: t('nav:admin'),
-            items: [page('/storage', t('nav:storage'), 'database')],
+            items: [
+              page('/storage', t('nav:storage'), 'database'),
+              page('/access', t('nav:access'), 'users'),
+              page('/usage', t('nav:usage'), 'activity'),
+            ],
           },
         ]
       : []),

@@ -177,6 +177,90 @@ export type StorageOverview = {
   top_tasks: StorageTask[]
 }
 
+export type AdminPermission = {
+  id: number
+  code: string
+  description: string
+}
+
+export type AdminRole = {
+  id: number
+  name: string
+  description: string
+  is_system: boolean
+  permission_codes: string[]
+  global_assignment_count: number
+  task_assignment_count: number
+  token_count: number
+}
+
+export type AdminUserRole = {
+  membership_id: number
+  role_id: number
+  role_name: string
+}
+
+export type AdminUser = {
+  id: number
+  email: string | null
+  display_name: string
+  created_at: string
+  global_roles: AdminUserRole[]
+}
+
+export type AdminAssignment = {
+  id: number
+  user_id: number
+  user_email: string | null
+  user_display_name: string
+  role_id: number
+  role_name: string
+  scope_type: string
+  scope_task_id: string | null
+  task_number: number | null
+  task_title: string | null
+  created_at: string
+}
+
+export type UsageCount = { key: string; count: number }
+
+export type AdminUsage = {
+  privacy_note: string
+  window_days: number
+  generated_at: string
+  users_count: number
+  roles_count: number
+  custom_roles_count: number
+  global_memberships_count: number
+  task_memberships_count: number
+  memberships_by_role: { role_name: string; global_count: number; task_count: number }[]
+  tokens_active: number
+  tokens_revoked: number
+  tasks_total: number
+  tasks_archived: number
+  tasks_by_status: UsageCount[]
+  completions_in_window: number
+  comments_in_window: number
+  events_in_window: number
+  events_by_type: UsageCount[]
+  human_events_in_window: number
+  agent_events_in_window: number
+  claims_active: number
+  claims_expired: number
+  api_requests_in_window: number
+  api_status_mix: UsageCount[]
+  api_top_paths: { method: string; path: string; count: number }[]
+  requests_by_day: DayCount[]
+  completions_by_day: DayCount[]
+  artifacts_count: number
+  artifact_bytes: number
+  artifacts_by_kind: UsageCount[]
+  push_subscriptions_count: number
+  webhooks_count: number
+  invites_open: number
+  invites_consumed: number
+}
+
 export type DayCount = { day: string; count: number }
 
 export type UserStats = {
@@ -652,6 +736,56 @@ export const api = {
   revokeInvite: (id: number) =>
     request<void>(`/api/invites/${id}`, { method: 'DELETE' }),
   getAdminStorage: () => request<StorageOverview>('/api/admin/storage'),
+  getAdminUsage: (windowDays = 7) =>
+    request<AdminUsage>(`/api/admin/usage?window_days=${windowDays}`),
+  listAdminPermissions: () => request<AdminPermission[]>('/api/admin/permissions'),
+  listAdminUsers: () => request<AdminUser[]>('/api/admin/users'),
+  createAdminUser: (body: {
+    email: string
+    display_name: string
+    password: string
+    role_id?: number | null
+  }) =>
+    request<AdminUser>('/api/admin/users', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  patchAdminUser: (
+    userId: number,
+    body: { display_name?: string; email?: string },
+  ) =>
+    request<AdminUser>(`/api/admin/users/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  listAdminRoles: () => request<AdminRole[]>('/api/admin/roles'),
+  createAdminRole: (body: {
+    name: string
+    description?: string
+    permission_codes: string[]
+  }) =>
+    request<AdminRole>('/api/admin/roles', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  patchAdminRole: (
+    roleId: number,
+    body: { description?: string; permission_codes?: string[] },
+  ) =>
+    request<AdminRole>(`/api/admin/roles/${roleId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  deleteAdminRole: (roleId: number) =>
+    request<void>(`/api/admin/roles/${roleId}`, { method: 'DELETE' }),
+  listAdminAssignments: () => request<AdminAssignment[]>('/api/admin/assignments'),
+  createAdminAssignment: (body: { user_id: number; role_id: number }) =>
+    request<AdminAssignment>('/api/admin/assignments', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  revokeAdminAssignment: (membershipId: number) =>
+    request<void>(`/api/admin/assignments/${membershipId}`, { method: 'DELETE' }),
   downloadAdminBackup: async () => {
     await downloadBlob(
       '/api/admin/backup/export',

@@ -71,6 +71,8 @@ Create file artifacts via JSON with `content_base64`. Content streams through `G
 - **Authz:** route `Depends(require("tasks:write"))` (etc.) checks RBAC for that principal
 - **Agent writes:** Bearer API tokens must hold an active claim/lease on a task to mutate it (`claim` → work → `heartbeat` → `release`). Enforced centrally in `TaskAccessService` via `TaskClaimService.require_agent_lease` (409 if missing). Session users are exempt and may write while an agent holds a lease. Create-task and reads do not require a lease; claim/renew/release stay on `tasks:claim`.
 - **Invites:** after bootstrap, registration is invite-only (`users:admin` mints links)
+- **Admin access:** `/access` (`users:admin`) lists/creates users, custom roles, and global memberships. System roles are immutable. Last `users:admin` holder and a user’s last global role cannot be removed. Task shares stay on the task.
+- **Admin usage:** `GET /api/admin/usage` and `/usage` show instance-wide anonymized counts (no names, emails, token names, task titles, IPs, or user agents).
 
 ## Rate limiting
 

@@ -1,6 +1,11 @@
 """HTTP routers."""
 
-from waymark.api.admin import admin_backup_api, admin_storage_api
+from waymark.api.admin import (
+    admin_access_api,
+    admin_backup_api,
+    admin_storage_api,
+    admin_usage_api,
+)
 from waymark.api.artifacts import artifacts_api
 from waymark.api.auth import auth_api
 from waymark.api.calendar_feeds import me_calendar_feed_api, public_calendar_feed_api
@@ -25,8 +30,10 @@ from waymark.api.version import version_api
 from waymark.api.webhooks import webhooks_api
 
 __all__ = [
+    "admin_access_api",
     "admin_backup_api",
     "admin_storage_api",
+    "admin_usage_api",
     "artifacts_api",
     "auth_api",
     "contacts_api",

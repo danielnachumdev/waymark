@@ -1,0 +1,5 @@
+.page .progress-graph-empty,
+.page .hbars,
+.page .seg-bar {
+  margin: 0.35rem 0 0.85rem;
+}

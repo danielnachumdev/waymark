@@ -1,0 +1,12 @@
+.access-form {
+  margin-bottom: 1rem;
+}
+
+.permission-grid {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.permission-grid .check-field {
+  align-items: flex-start;
+}
