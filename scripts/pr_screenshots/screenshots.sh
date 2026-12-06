@@ -16,6 +16,8 @@
 #   people         /collaborators  (alias)
 #   account        /account
 #   storage        /storage          (admin)
+#   access         /access           (admin)
+#   usage          /usage            (admin)
 #   progress       /progress
 #   task-detail    /tasks/<id>       (needs seed state or WAYMARK_DEMO_TASK_ID)
 #
@@ -80,7 +82,7 @@ done
 SHOTS_CSV=${SHOTS_CSV// /}
 if [[ -z "$SHOTS_CSV" ]]; then
   echo "No shots selected. Pass --shots name,name or set WAYMARK_SHOTS." >&2
-  echo "Built-ins: login tasks notifications artifacts collaborators account storage progress task-detail" >&2
+  echo "Built-ins: login tasks notifications artifacts collaborators account storage access usage progress task-detail" >&2
   echo "Agents: choose only surfaces changed by this PR (e.g. --shots progress)." >&2
   exit 1
 fi
@@ -126,6 +128,8 @@ declare -A BUILTIN_PATHS=(
   [people]=/collaborators
   [account]=/account
   [storage]=/storage
+  [access]=/access
+  [usage]=/usage
   [progress]=/progress
 )
 
@@ -177,7 +181,7 @@ for name in "${SHOT_NAMES[@]}"; do
   fi
   path=$(path_for_shot "$name") || {
     echo "unknown shot: $name" >&2
-    echo "Built-ins: login tasks notifications artifacts collaborators account storage progress task-detail" >&2
+    echo "Built-ins: login tasks notifications artifacts collaborators account storage access usage progress task-detail" >&2
     echo "Or pass --extra name:/path" >&2
     exit 1
   }

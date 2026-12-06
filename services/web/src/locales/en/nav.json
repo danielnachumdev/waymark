@@ -11,6 +11,8 @@
   "webhooks": "Webhooks",
   "collaborators": "Collaborators",
   "storage": "Storage",
+  "access": "Access",
+  "usage": "Usage",
   "menu": "Menu",
   "collapse": "Collapse navigation",
   "expand": "Expand navigation",

@@ -5,6 +5,7 @@ import { DialogsProvider } from './components/DialogsProvider'
 import { Spinner } from './components/Feedback'
 import { ToastProvider } from './components/ToastProvider'
 import { PreferencesProvider, useTheme } from './preferences'
+import { AccessPage } from './pages/AccessPage'
 import { AccountPage } from './pages/AccountPage'
 import { ArtifactsPage } from './pages/ArtifactsPage'
 import { CollaboratorsPage } from './pages/CollaboratorsPage'
@@ -17,6 +18,7 @@ import { TaskDetailPage } from './pages/TaskDetailPage'
 import { TaskListPage } from './pages/TaskListPage'
 import { StoragePage } from './pages/StoragePage'
 import { TokensPage } from './pages/TokensPage'
+import { UsagePage } from './pages/UsagePage'
 import { WebhooksPage } from './pages/WebhooksPage'
 
 function Shell() {
@@ -75,6 +77,12 @@ function Shell() {
         <Route path="/account" element={<AccountPage />} />
         {canInvite && (
           <Route path="/storage" element={<StoragePage canAdmin={canInvite} />} />
+        )}
+        {canInvite && (
+          <Route path="/access" element={<AccessPage canAdmin={canInvite} />} />
+        )}
+        {canInvite && (
+          <Route path="/usage" element={<UsagePage canAdmin={canInvite} />} />
         )}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
