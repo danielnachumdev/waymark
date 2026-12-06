@@ -11,7 +11,12 @@ export default defineConfig({
       filename: 'sw.ts',
       registerType: 'autoUpdate',
       injectRegister: 'auto',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'pwa-512-maskable.png'],
+      includeAssets: [
+        'favicon.svg',
+        'apple-touch-icon.png',
+        'pwa-512-maskable.png',
+        'notification-badge.png',
+      ],
       manifest: {
         id: '/',
         name: 'Waymark',

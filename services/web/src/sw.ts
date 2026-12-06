@@ -24,6 +24,8 @@ self.addEventListener('push', (event) => {
   const title = data.title?.trim() || 'Waymark'
   const options: NotificationOptions = {
     body: data.body || '',
+    icon: '/pwa-192.png',
+    badge: '/notification-badge.png',
     data: { url: data.url || '/notifications' },
     tag: data.notification_id != null ? `waymark-${data.notification_id}` : undefined,
   }
