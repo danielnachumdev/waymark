@@ -67,6 +67,7 @@ type RowProps = {
   childDone: number
   selected: Set<string>
   dragDisabled?: boolean
+  exiting?: boolean
   onToggleDone: (task: Task) => void
   onStatusChange: (task: Task, status: Status) => void
   onToggleSelect: (id: string) => void
@@ -81,6 +82,7 @@ function TaskRow({
   childDone,
   selected,
   dragDisabled = false,
+  exiting = false,
   onToggleDone,
   onStatusChange,
   onToggleSelect,
@@ -98,10 +100,16 @@ function TaskRow({
   const rowClass = closed ? 'task-row closed' : 'task-row'
 
   return (
-    <SortableSiblingItem id={task.id} disabled={dragDisabled}>
+    <SortableSiblingItem id={task.id} disabled={dragDisabled || exiting}>
       {({ dragHandle, setNodeRef, style, isDragging }) => (
         <li
-          className={isDragging ? 'task-node dragging' : 'task-node'}
+          className={[
+            'task-node',
+            isDragging ? 'dragging' : '',
+            exiting ? 'completing-exit' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
           ref={setNodeRef}
           style={style}
         >
@@ -247,6 +255,8 @@ export function TaskListPage() {
   const [query, setQuery] = useState('')
   // Tasks toggled in this view stay visible so a mis-click can be undone.
   const [pinned, setPinned] = useState<Set<string>>(() => new Set())
+  const [completingIds, setCompletingIds] = useState<Set<string>>(() => new Set())
+  const exitTimersRef = useRef<Map<string, number>>(new Map())
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
   const [selectMode, setSelectMode] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
@@ -290,15 +300,73 @@ export function TaskListPage() {
     setSavedViews(rows)
   }, [archived])
 
+  const clearAllExits = useCallback(() => {
+    for (const timer of exitTimersRef.current.values()) {
+      window.clearTimeout(timer)
+    }
+    exitTimersRef.current.clear()
+    setCompletingIds(new Set())
+  }, [])
+
+  const cancelExit = useCallback((taskId: string) => {
+    const existing = exitTimersRef.current.get(taskId)
+    if (existing !== undefined) {
+      window.clearTimeout(existing)
+      exitTimersRef.current.delete(taskId)
+    }
+    setCompletingIds((prev) => {
+      if (!prev.has(taskId)) return prev
+      const next = new Set(prev)
+      next.delete(taskId)
+      return next
+    })
+  }, [])
+
+  const scheduleExit = useCallback((taskId: string) => {
+    const existing = exitTimersRef.current.get(taskId)
+    if (existing !== undefined) {
+      window.clearTimeout(existing)
+    }
+    setPinned((prev) => new Set(prev).add(taskId))
+    setCompletingIds((prev) => new Set(prev).add(taskId))
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const delayMs = reducedMotion ? 0 : 560
+    const timer = window.setTimeout(() => {
+      exitTimersRef.current.delete(taskId)
+      setCompletingIds((prev) => {
+        if (!prev.has(taskId)) return prev
+        const next = new Set(prev)
+        next.delete(taskId)
+        return next
+      })
+      setPinned((prev) => {
+        if (!prev.has(taskId)) return prev
+        const next = new Set(prev)
+        next.delete(taskId)
+        return next
+      })
+      setSelected((prev) => {
+        if (!prev.has(taskId)) return prev
+        const next = new Set(prev)
+        next.delete(taskId)
+        return next
+      })
+    }, delayMs)
+    exitTimersRef.current.set(taskId, timer)
+  }, [])
+
+  useEffect(() => clearAllExits, [clearAllExits])
+
   useEffect(() => {
     setTasks(null)
     setFilter(archived ? 'all' : 'active')
     setActiveSavedId(null)
+    clearAllExits()
     setPinned(new Set())
     setSelected(new Set())
     load().catch((err: Error) => setError(err.message))
     loadViews().catch((err: Error) => setError(err.message))
-  }, [archived, load, loadViews, setError])
+  }, [archived, clearAllExits, load, loadViews, setError])
 
   const ranked = useMemo(() => sortByRank(tasks ?? []), [tasks])
   const visible = useMemo(
@@ -344,6 +412,7 @@ export function TaskListPage() {
   function selectFilter(next: FilterKey, savedId: number | null = null) {
     setFilter(next)
     setActiveSavedId(savedId)
+    clearAllExits()
     setPinned(new Set())
   }
 
@@ -439,18 +508,33 @@ export function TaskListPage() {
       reason = entered || undefined
     }
     const statusReason = isPauseStatus(next) ? (reason ?? null) : null
-    setPinned((prev) => new Set(prev).add(task.id))
+    const updatedTask: Task = {
+      ...task,
+      status: next,
+      status_reason: statusReason,
+      unread: true,
+    }
+    const shouldExit =
+      next === 'done' &&
+      !matchesFilterKey(updatedTask, filter, {
+        userId,
+        query: query.trim().toLowerCase(),
+        pinned: new Set(),
+      })
+    if (shouldExit) {
+      scheduleExit(task.id)
+    } else {
+      cancelExit(task.id)
+      setPinned((prev) => new Set(prev).add(task.id))
+    }
     setTasks(
       (prev) =>
-        prev?.map((t) =>
-          t.id === task.id
-            ? { ...t, status: next, status_reason: statusReason, unread: true }
-            : t,
-        ) ?? null,
+        prev?.map((t) => (t.id === task.id ? updatedTask : t)) ?? null,
     )
     api
       .setStatus(task.id, next, reason !== undefined ? { reason } : undefined)
       .catch((err: Error) => {
+        cancelExit(task.id)
         setError(err.message)
         void load()
       })
@@ -519,6 +603,7 @@ export function TaskListPage() {
         childDone={kids.filter((k) => k.status === 'done').length}
         selected={selected}
         dragDisabled={dateMode}
+        exiting={completingIds.has(task.id)}
         onToggleDone={toggleDone}
         onStatusChange={applyStatus}
         onToggleSelect={toggleSelect}
@@ -583,11 +668,26 @@ export function TaskListPage() {
       const updated = await api.bulkUpdateTasks({ task_ids: taskIds, ...patch })
       const byId = new Map(updated.map((t) => [t.id, t]))
       setTasks((prev) => prev?.map((t) => byId.get(t.id) ?? t) ?? null)
-      setPinned((prev) => {
-        const next = new Set(prev)
-        for (const id of taskIds) next.add(id)
-        return next
-      })
+      const q = query.trim().toLowerCase()
+      const toPin: string[] = []
+      for (const t of updated) {
+        const shouldExit =
+          patch.status === 'done' &&
+          !matchesFilterKey(t, filter, { userId, query: q, pinned: new Set() })
+        if (shouldExit) {
+          scheduleExit(t.id)
+        } else {
+          cancelExit(t.id)
+          toPin.push(t.id)
+        }
+      }
+      if (toPin.length > 0) {
+        setPinned((prev) => {
+          const next = new Set(prev)
+          for (const id of toPin) next.add(id)
+          return next
+        })
+      }
       clearSelection()
       toast(t('tasks:bulkUpdatedToast', { count: updated.length }))
     }, t('tasks:bulkUpdateFailed'))

@@ -194,6 +194,42 @@
   border-top: 1px solid var(--border);
 }
 
+.task-node.completing-exit {
+  display: grid;
+  grid-template-rows: 1fr;
+  overflow: hidden;
+  pointer-events: none;
+  animation: task-complete-collapse 0.32s cubic-bezier(0.4, 0, 0.2, 1) 0.22s forwards;
+}
+
+.task-node.completing-exit > .task-row {
+  min-height: 0;
+  overflow: hidden;
+  animation: task-complete-fade 0.24s ease-out 0.16s forwards;
+}
+
+@keyframes task-complete-fade {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes task-complete-collapse {
+  to {
+    grid-template-rows: 0fr;
+    border-top-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-node.completing-exit,
+  .task-node.completing-exit > .task-row {
+    animation-duration: 0.01ms;
+    animation-delay: 0s;
+  }
+}
+
 .task-row {
   display: flex;
   align-items: center;
