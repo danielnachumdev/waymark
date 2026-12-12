@@ -1,11 +1,11 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from tests.helpers import bearer, bootstrap_owner, invite_and_register_contact, mint_api_token
 from waymark.db import database
 from waymark.main import create_app
 from waymark.models import Membership, Role, User
 from waymark.security import password_hasher
-from tests.helpers import bearer, bootstrap_owner, invite_and_register_contact, mint_api_token
 
 MEMBER_PASSWORD = "SecurePass12"
 

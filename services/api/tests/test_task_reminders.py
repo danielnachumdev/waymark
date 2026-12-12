@@ -4,10 +4,10 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
+from tests.helpers import bootstrap_owner
 from waymark.main import create_app
 from waymark.reminders import ReminderOffset
 from waymark.schemas.reminders import TaskReminder
-from tests.helpers import bootstrap_owner
 
 
 def _due(days: int = 30) -> str:

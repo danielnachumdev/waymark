@@ -1,9 +1,14 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from waymark.db import Base
+
+if TYPE_CHECKING:
+    from waymark.models.role import Role
+    from waymark.models.user import User
 
 
 class Membership(Base):

@@ -4,9 +4,9 @@ import json
 
 from fastapi.testclient import TestClient
 
+from tests.helpers import bearer, bootstrap_owner, link_as_contact, mint_api_token
 from waymark.main import create_app
 from waymark.webhooks.webhook_http_gateway import WebhookHttpResult
-from tests.helpers import bearer, bootstrap_owner, link_as_contact, mint_api_token
 
 
 class _FakeHttp:

@@ -29,9 +29,7 @@ class ArtifactLibraryQuery:
         limit: int,
     ) -> "ArtifactLibraryQuery":
         normalized_kind = (kind or "").strip().lower() or None
-        if normalized_kind in {None, "all"}:
-            normalized_kind = None
-        elif normalized_kind not in _VALID_KINDS:
+        if normalized_kind in {None, "all"} or normalized_kind not in _VALID_KINDS:
             normalized_kind = None
         normalized_sort = (sort or "newest").strip().lower()
         if normalized_sort not in _VALID_SORTS:

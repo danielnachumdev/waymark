@@ -2,8 +2,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
-from waymark.auth import Principal, RequirePermission
 from waymark.api.task_shares.task_share_service import TaskShareService
+from waymark.auth import Principal, RequirePermission
 from waymark.db import DbSession
 from waymark.schemas import TaskShareCreate, TaskShareOut
 

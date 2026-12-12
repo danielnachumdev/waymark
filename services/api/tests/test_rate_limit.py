@@ -1,10 +1,10 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.helpers import bearer, bootstrap_owner, mint_api_token
 from waymark.config import get_settings
 from waymark.main import create_app
 from waymark.rate_limit import TokenRateLimiter
-from tests.helpers import bearer, bootstrap_owner, mint_api_token
 
 
 def test_token_rate_limiter_sliding_window() -> None:

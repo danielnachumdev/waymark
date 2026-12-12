@@ -1,8 +1,8 @@
 from fastapi.testclient import TestClient
 
+from tests.helpers import link_as_contact
 from waymark.db import database
 from waymark.main import create_app
-from tests.helpers import link_as_contact
 from waymark.models import User
 from waymark.security import password_hasher
 

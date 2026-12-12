@@ -1,6 +1,6 @@
-from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
 import logging
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 
 from waymark.config import Settings, get_settings
 from waymark.db import database
@@ -49,7 +49,7 @@ class TokenUsageRecorder:
             )
             self._prune(gateway, cfg, snapshot.token_id)
             gateway.commit()
-        except Exception:
+        except Exception:  # noqa: BLE001 — usage logging must never fail the request
             _log.exception("token usage log write failed")
             db.rollback()
         finally:
@@ -59,7 +59,7 @@ class TokenUsageRecorder:
         self, gateway: TokenRequestLogGateway, cfg: Settings, token_id: int
     ) -> None:
         days = max(1, cfg.token_usage_log_retention_days)
-        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+        cutoff = datetime.now(UTC) - timedelta(days=days)
         gateway.delete_older_than(cutoff)
         gateway.delete_oldest_excess(
             token_id, keep=max(0, cfg.token_usage_log_max_rows_per_token)

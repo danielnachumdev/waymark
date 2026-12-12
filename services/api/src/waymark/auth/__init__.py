@@ -15,8 +15,8 @@ from waymark.auth.rbac import RbacService
 from waymark.auth.task_access_service import TaskAccessService
 
 __all__ = [
-    "AuthnMiddleware",
     "AuthenticatedPrincipal",
+    "AuthnMiddleware",
     "OptionalPrincipal",
     "Principal",
     "PrincipalResolver",

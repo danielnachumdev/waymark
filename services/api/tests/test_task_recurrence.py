@@ -4,8 +4,8 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
-from waymark.main import create_app
 from tests.helpers import bootstrap_owner
+from waymark.main import create_app
 
 
 def _due(days: int = 0) -> str:

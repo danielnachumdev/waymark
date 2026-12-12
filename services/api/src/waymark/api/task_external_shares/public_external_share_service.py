@@ -19,7 +19,7 @@ from waymark.notifications.mention_resolver import mention_resolver
 from waymark.schemas.activity import ActivityFeedOut
 from waymark.schemas.external_shares import ExternalShareDetailOut
 from waymark.schemas.notifications import TaskCommentOut
-from waymark.schemas.tasks import ArtifactOut, TaskOut
+from waymark.schemas.tasks import TaskOut
 
 
 class PublicExternalShareService:

@@ -30,7 +30,8 @@ jobs:
       working-directory: services/api
       python-versions: '["3.12","3.13"]'
       sync-args: "--group dev"
-      pytest-command: "pytest -q"
+      # Hub lane has no lint input; run ruff in the same uv env before pytest.
+      pytest-command: "sh -c 'ruff check src tests && pytest -q'"
 
   node:
     name: Node

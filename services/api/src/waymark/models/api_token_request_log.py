@@ -1,9 +1,13 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from waymark.db import Base
+
+if TYPE_CHECKING:
+    from waymark.models.api_token import ApiToken
 
 
 class ApiTokenRequestLog(Base):

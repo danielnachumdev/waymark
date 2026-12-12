@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
-from waymark.main import create_app
 from tests.helpers import bearer, bootstrap_owner, mint_api_token
+from waymark.main import create_app
 
 
 def test_patch_me_requires_auth() -> None:

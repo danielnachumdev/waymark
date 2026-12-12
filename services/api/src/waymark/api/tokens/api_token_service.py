@@ -1,6 +1,6 @@
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
@@ -63,7 +63,7 @@ class ApiTokenService:
     def revoke(self, user_id: int, token_id: int) -> ApiToken:
         token = self._owned_token(user_id, token_id)
         if token.revoked_at is None:
-            token.revoked_at = datetime.now(timezone.utc)
+            token.revoked_at = datetime.now(UTC)
             self._gateway.commit()
             self._gateway.refresh(token)
         return token

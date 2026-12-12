@@ -1,9 +1,14 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from waymark.db import Base
+
+if TYPE_CHECKING:
+    from waymark.models.api_token import ApiToken
+    from waymark.models.membership import Membership
 
 
 class User(Base):

@@ -2,11 +2,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import TimeoutError as SATimeoutError
 
+from tests.helpers import bootstrap_owner
 from waymark.config import get_settings
 from waymark.db import database, pool_timeout_handler
 from waymark.db.pool_timeout_handler import PoolTimeoutHandler
 from waymark.main import create_app
-from tests.helpers import bootstrap_owner
 
 
 def test_pool_settings_defaults() -> None:

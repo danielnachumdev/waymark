@@ -74,7 +74,7 @@ class Database:
 
     def _attach_sqlite_foreign_keys(self, engine: Engine) -> None:
         @event.listens_for(engine, "connect")
-        def _sqlite_pragma(dbapi_conn, _connection_record) -> None:  # noqa: ANN001
+        def _sqlite_pragma(dbapi_conn, _connection_record) -> None:
             cursor = dbapi_conn.cursor()
             cursor.execute("PRAGMA foreign_keys=ON")
             cursor.close()

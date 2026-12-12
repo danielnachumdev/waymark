@@ -4,6 +4,8 @@ from fastapi import HTTPException, status
 
 from waymark.schemas.notifications import ALLOWED_NOTIFICATION_KINDS
 from waymark.schemas.preferences import (
+    _MAX_CUSTOM_THEMES,
+    _MAX_THEME_NAME_LEN,
     ALLOWED_COLOR_SCHEMES,
     ALLOWED_DATE_FORMATS,
     ALLOWED_LOCALES,
@@ -13,11 +15,9 @@ from waymark.schemas.preferences import (
     ALLOWED_THEME_TOKEN_KEYS,
     ALLOWED_TIME_FORMATS,
     CUSTOM_THEME_ID_RE,
-    CustomThemeOut,
     KNOWN_PREFERENCE_KEYS,
+    CustomThemeOut,
     UserPreferencesOut,
-    _MAX_CUSTOM_THEMES,
-    _MAX_THEME_NAME_LEN,
     canonicalize_theme_id,
     is_builtin_theme_id,
     is_custom_theme_id,

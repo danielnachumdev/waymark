@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -29,7 +29,7 @@ class BearerTokenStrategy(PrincipalStrategy):
         user = db.get(User, token.user_id)
         if user is None:
             return None
-        token.last_used_at = datetime.now(timezone.utc)
+        token.last_used_at = datetime.now(UTC)
         db.commit()
         db.refresh(token)
         db.refresh(user)

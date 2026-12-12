@@ -3,11 +3,17 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from tests.helpers import (
+    bearer,
+    bootstrap_owner,
+    link_as_contact,
+    mint_api_token,
+    task_by_public_id,
+)
 from waymark.db import database
 from waymark.main import create_app
 from waymark.models import User
 from waymark.security import password_hasher
-from tests.helpers import bearer, bootstrap_owner, link_as_contact, mint_api_token, task_by_public_id
 
 
 def _create_user(email: str, display_name: str, password: str) -> User:
