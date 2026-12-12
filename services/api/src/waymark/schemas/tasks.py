@@ -3,6 +3,8 @@ from typing import Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from waymark.schemas.recurrence import RecurrenceIn, RecurrenceRule
+
 _STATUS_PATTERN = "^(backlog|in_progress|blocked|on_hold|failed|done|cancelled)$"
 PAUSE_STATUSES = frozenset({"blocked", "on_hold"})
 
@@ -28,9 +30,16 @@ class TaskCreate(BaseModel):
     parent_task_id: str | None = None
     due_at: datetime | None = None
     due_horizon: DueHorizon | None = None
+    recurrence: RecurrenceIn | None = None
     external_id: str | None = Field(default=None, min_length=1, max_length=255)
     require_artifact_on_done: bool = False
     outcome_schema: dict[str, Any] | None = None
+
+    @model_validator(mode="after")
+    def recurrence_requires_due(self) -> Self:
+        if self.recurrence is not None and self.due_at is None:
+            raise ValueError("recurrence requires due_at")
+        return self
 
 
 class TaskUpdate(BaseModel):
@@ -44,12 +53,22 @@ class TaskUpdate(BaseModel):
     due_at: datetime | None = None
     due_horizon: DueHorizon | None = None
     clear_due_at: bool = False
+    recurrence: RecurrenceIn | None = None
+    clear_recurrence: bool = False
     clear_parent: bool = False
     external_id: str | None = Field(default=None, min_length=1, max_length=255)
     clear_external_id: bool = False
     require_artifact_on_done: bool | None = None
     outcome_schema: dict[str, Any] | None = None
     clear_outcome_schema: bool = False
+
+    @model_validator(mode="after")
+    def recurrence_clear_exclusive(self) -> Self:
+        if self.clear_recurrence and self.recurrence is not None:
+            raise ValueError("Provide recurrence or clear_recurrence, not both")
+        if self.clear_due_at and self.recurrence is not None:
+            raise ValueError("Cannot set recurrence while clearing due_at")
+        return self
 
 
 class TaskStatusIn(BaseModel):
@@ -109,6 +128,8 @@ class TaskOut(BaseModel):
     source: str
     due_at: datetime | None
     due_horizon: DueHorizon | None = None
+    recurrence: RecurrenceRule | None = None
+    recurrence_summary: str | None = None
     claimed_by_token_id: int | None
     claimed_by_token_name: str | None = None
     claim_expires_at: datetime | None

@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from waymark.models import Artifact, Membership, Notification, Task, TaskEvent, TaskLink
+from waymark.recurrence import RecurrenceCodec, RecurrenceSummary
 from waymark.schemas import (
     ArtifactOut,
     NotificationOut,
@@ -27,6 +28,8 @@ class TaskResponseMapper:
         self._shared_checked: set[int] = set()
         self._viewer_numbers: dict[tuple[int, int], int] = {}
         self._viewer_numbers_checked: set[tuple[int, int]] = set()
+        self._recurrence = RecurrenceCodec()
+        self._summary = RecurrenceSummary()
 
     def remember(self, tasks: Iterable[Task]) -> None:
         for task in tasks:
@@ -37,6 +40,7 @@ class TaskResponseMapper:
         self.prefetch_shared([task.id])
         if viewer_user_id is not None:
             self.prefetch_viewer_numbers(viewer_user_id, [task.id])
+        recurrence = self._recurrence.decode_or_none(task.recurrence_json)
         return TaskOut(
             id=task.public_id,
             number=self.number_for(task, viewer_user_id=viewer_user_id),
@@ -51,6 +55,10 @@ class TaskResponseMapper:
             source=task.source,
             due_at=task.due_at,
             due_horizon=task.due_horizon,
+            recurrence=recurrence,
+            recurrence_summary=(
+                self._summary.summarize(recurrence) if recurrence is not None else None
+            ),
             claimed_by_token_id=task.claimed_by_token_id,
             claimed_by_token_name=task.claimed_by_token_name,
             claim_expires_at=task.claim_expires_at,

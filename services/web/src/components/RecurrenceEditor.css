@@ -1,0 +1,122 @@
+.recurrence-editor {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.recurrence-summary-row {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.recurrence-summary-row .field-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.recurrence-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.recurrence-trigger:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.recurrence-trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.recurrence-mode-tag {
+  margin-inline-start: auto;
+  font-size: 0.72rem;
+  color: var(--muted);
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.recurrence-sheet {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.recurrence-warn {
+  margin: 0;
+  color: var(--warning);
+  font-size: 0.85rem;
+}
+
+.recurrence-weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.recurrence-day {
+  min-width: 2.25rem;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.recurrence-day.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.recurrence-preview {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.recurrence-preview ul {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+  color: var(--text-2);
+}
+
+.recurrence-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+
+.recurrence-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

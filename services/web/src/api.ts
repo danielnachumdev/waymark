@@ -63,6 +63,24 @@ export type CommentRef = {
   accessible?: boolean
 }
 
+export type RecurrenceFreq = 'daily' | 'weekly' | 'monthly' | 'yearly'
+export type RecurrenceMode = 'schedule' | 'completion'
+export type RecurrenceWeekday = 'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' | 'SU'
+export type RecurrenceEnds =
+  | { type: 'never' }
+  | { type: 'until'; until: string }
+  | { type: 'count'; count: number }
+
+export type TaskRecurrence = {
+  freq: RecurrenceFreq
+  interval: number
+  by_weekday: RecurrenceWeekday[] | null
+  by_monthday: number | null
+  mode: RecurrenceMode
+  ends: RecurrenceEnds
+  occurrences_done: number
+}
+
 export type Task = {
   id: string
   number: number
@@ -90,6 +108,10 @@ export type Task = {
     | 'year'
     | 'exact'
     | null
+  /** Advance-in-place recurrence; null when not recurring. */
+  recurrence?: TaskRecurrence | null
+  /** Locale-neutral English summary from the API. */
+  recurrence_summary?: string | null
   claimed_by_token_id: number | null
   claimed_by_token_name: string | null
   claim_expires_at: string | null

@@ -62,6 +62,9 @@ const PATHS = {
   target: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zM12 11.5a.5.5 0 1 1 0 1 .5.5 0 0 1 0-1z',
   mapPin:
     'M12 3c-3.6 0-6.5 2.8-6.5 6.3 0 4.7 5.4 10.4 6.1 11.1a.6.6 0 0 0 .8 0c.7-.7 6.1-6.4 6.1-11.1C18.5 5.8 15.6 3 12 3zm0 8.5a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4z',
+  // Circular arrows — recurring schedule.
+  repeat:
+    'M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3',
 } as const
 
 export type IconName = keyof typeof PATHS
