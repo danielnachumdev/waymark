@@ -137,6 +137,7 @@ UI copy lives under `services/web/src/locales/{en,he}/` (JSON namespaces registe
 ## Conventions
 
 - Prefer SQLite-lean schema; avoid heavyweight deps without need.
+- Timestamp columns use `UTCDateTime()` (`waymark.db`), never raw `DateTime`: SQLite drops offsets, and this type converts to UTC on write and returns aware UTC on read, so services compare against `datetime.now(UTC)` directly without per-service `_as_utc` helpers.
 - Task history goes in `task_events`; relationships via `parent_task_id` + `task_links`.
 - Public task identity is short `public_id` (API/URLs/sharing); API `number` (`#N`) is **per-viewer** (owner: `owner_task_number`; sharee: `membership.viewer_task_number`).
 - **Work queue order:** SPA list/subtasks support sort modes via user preference `task_sort_mode` — **`date`** (default: due horizons Overdue→…→No due date) or **`custom`** (owner-global `rank`, lower = do first; drag reorder). Hierarchy (`parent_task_id`) is structure only. Agents reorder with `POST /api/tasks/{id}/reorder` (`before_task_id` / `after_task_id`, or neither for end). `priority` (1–4) remains an urgency badge/filter only. Task notes field is **`description`** (API/DB; not `body`).

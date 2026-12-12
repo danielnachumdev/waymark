@@ -69,10 +69,10 @@ class AdminUsageService:
             api_status_mix=self._status_mix(logs),
             api_top_paths=self._top_paths(logs),
             requests_by_day=self._day_series(
-                [self._as_utc(row.created_at) for row in logs], days=days, now=now
+                [row.created_at for row in logs], days=days, now=now
             ),
             completions_by_day=self._day_series(
-                [self._as_utc(ts) for ts in self._gateway.completion_times(since)],
+                [ts for ts in self._gateway.completion_times(since)],
                 days=days,
                 now=now,
             ),
@@ -92,7 +92,7 @@ class AdminUsageService:
     def _claim_mix(self, now: datetime) -> tuple[int, int]:
         expiries = self._gateway.claim_expiries()
         active = sum(
-            1 for expires in expiries if expires is not None and self._as_utc(expires) >= now
+            1 for expires in expiries if expires is not None and expires >= now
         )
         return active, len(expiries) - active
 
@@ -152,9 +152,3 @@ class AdminUsageService:
         if 500 <= code < 600:
             return "5xx"
         return "other"
-
-    @staticmethod
-    def _as_utc(value: datetime) -> datetime:
-        if value.tzinfo is None:
-            return value.replace(tzinfo=UTC)
-        return value.astimezone(UTC)

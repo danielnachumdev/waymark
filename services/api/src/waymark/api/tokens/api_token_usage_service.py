@@ -95,11 +95,10 @@ class ApiTokenUsageService:
     ) -> list[TokenUsageBucketOut]:
         counts: Counter[datetime] = Counter()
         for row in rows:
-            created = self._as_utc(row.created_at)
-            key = created.replace(minute=0, second=0, microsecond=0)
+            key = row.created_at.replace(minute=0, second=0, microsecond=0)
             counts[key] += 1
-        start = self._as_utc(since).replace(minute=0, second=0, microsecond=0)
-        end = self._as_utc(now).replace(minute=0, second=0, microsecond=0)
+        start = since.replace(minute=0, second=0, microsecond=0)
+        end = now.replace(minute=0, second=0, microsecond=0)
         out: list[TokenUsageBucketOut] = []
         cursor = start
         while cursor <= end:
@@ -116,8 +115,8 @@ class ApiTokenUsageService:
     ) -> list[TokenUsageBucketOut]:
         counts: Counter[date] = Counter()
         for row in rows:
-            counts[self._as_utc(row.created_at).date()] += 1
-        today = self._as_utc(now).date()
+            counts[row.created_at.date()] += 1
+        today = now.date()
         start = today - timedelta(days=days - 1)
         out: list[TokenUsageBucketOut] = []
         cursor = start
@@ -175,9 +174,3 @@ class ApiTokenUsageService:
         if 500 <= code < 600:
             return "5xx"
         return "other"
-
-    @staticmethod
-    def _as_utc(value: datetime) -> datetime:
-        if value.tzinfo is None:
-            return value.replace(tzinfo=UTC)
-        return value.astimezone(UTC)

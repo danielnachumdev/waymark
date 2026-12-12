@@ -103,10 +103,7 @@ class CalendarFeedService:
     def _is_expired(row: CalendarFeed) -> bool:
         if row.expires_at is None:
             return False
-        expires = row.expires_at
-        if expires.tzinfo is None:
-            expires = expires.replace(tzinfo=UTC)
-        return expires <= datetime.now(UTC)
+        return row.expires_at <= datetime.now(UTC)
 
     @staticmethod
     def _out(row: CalendarFeed) -> CalendarFeedOut:

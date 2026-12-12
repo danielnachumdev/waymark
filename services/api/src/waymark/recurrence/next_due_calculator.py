@@ -1,6 +1,7 @@
 from calendar import monthrange
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
+from waymark.db.utc_datetime import UTCDateTime
 from waymark.schemas.recurrence import RecurrenceRule, Weekday
 
 _WEEKDAY_TO_INDEX: dict[str, int] = {
@@ -55,7 +56,7 @@ class NextDueCalculator:
     ) -> list[datetime]:
         """First `limit` occurrences at/after start (schedule) or stepping from start."""
         out: list[datetime] = []
-        cursor = self._normalize(start)
+        cursor = UTCDateTime.normalize(start)
         remaining = rule.ends.count if rule.ends.type == "count" else limit
         if rule.mode == "schedule":
             # Treat start as first occurrence when previewing a new rule.
@@ -79,9 +80,9 @@ class NextDueCalculator:
         current_due: datetime | None,
         completed_at: datetime,
     ) -> datetime:
-        base = self._normalize(completed_at)
+        base = UTCDateTime.normalize(completed_at)
         if current_due is not None:
-            due = self._normalize(current_due)
+            due = UTCDateTime.normalize(current_due)
             base = base.replace(
                 hour=due.hour,
                 minute=due.minute,
@@ -91,7 +92,7 @@ class NextDueCalculator:
         return self._add_interval(rule, base)
 
     def _from_schedule(self, rule: RecurrenceRule, *, after: datetime) -> datetime:
-        after_n = self._normalize(after)
+        after_n = UTCDateTime.normalize(after)
         if rule.freq == "daily":
             return after_n + timedelta(days=rule.interval)
         if rule.freq == "weekly":
@@ -144,9 +145,3 @@ class NextDueCalculator:
         year = when.year + years
         last = monthrange(year, when.month)[1]
         return when.replace(year=year, day=min(when.day, last))
-
-    @staticmethod
-    def _normalize(value: datetime) -> datetime:
-        if value.tzinfo is None:
-            return value.replace(tzinfo=UTC)
-        return value.astimezone(UTC)

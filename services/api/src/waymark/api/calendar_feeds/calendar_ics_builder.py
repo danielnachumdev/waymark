@@ -107,6 +107,4 @@ class CalendarIcsBuilder:
     @staticmethod
     def _due_date(due_at: datetime | None) -> date:
         assert due_at is not None
-        if due_at.tzinfo is None:
-            due_at = due_at.replace(tzinfo=UTC)
-        return due_at.astimezone(UTC).date()
+        return due_at.date()
