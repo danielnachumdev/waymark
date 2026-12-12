@@ -175,7 +175,7 @@ class PreferencesCodec:
             ids = {t.id for t in (custom_themes or [])}
             if theme not in ids:
                 raise HTTPException(
-                    status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status.HTTP_422_UNPROCESSABLE_CONTENT,
                     "theme references an unknown custom theme",
                 )
         return UserPreferencesOut(
@@ -208,7 +208,7 @@ class PreferencesCodec:
         unknown = sorted(set(patch) - KNOWN_PREFERENCE_KEYS)
         if unknown:
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"Unknown preference keys: {', '.join(unknown)}",
             )
 
@@ -220,7 +220,7 @@ class PreferencesCodec:
             return None
         if not isinstance(value, str):
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "theme must be a string",
             )
         theme_id = canonicalize_theme_id(value)
@@ -228,13 +228,13 @@ class PreferencesCodec:
             return theme_id
         if not is_custom_theme_id(theme_id):
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "theme must be a builtin id or a custom theme id",
             )
         ids = {t.id for t in (customs or [])}
         if theme_id not in ids:
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "theme references an unknown custom theme",
             )
         return theme_id
@@ -245,7 +245,7 @@ class PreferencesCodec:
             return None
         if not isinstance(value, str) or value not in ALLOWED_LOCALES:
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "locale must be a known locale code",
             )
         return value
@@ -256,7 +256,7 @@ class PreferencesCodec:
             return None
         if not isinstance(value, str) or value not in ALLOWED_TEXT_BIDI:
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "text_bidi must be 'default' or 'smart'",
             )
         return value
@@ -267,7 +267,7 @@ class PreferencesCodec:
             return None
         if not isinstance(value, str) or value not in ALLOWED_TASK_SORT_MODES:
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "task_sort_mode must be 'custom' or 'date'",
             )
         return value
@@ -278,7 +278,7 @@ class PreferencesCodec:
             return None
         if not isinstance(value, str) or value not in ALLOWED_NOTIFICATION_SORTS:
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "notification_sort must be 'newest' or 'oldest'",
             )
         return value
@@ -289,7 +289,7 @@ class PreferencesCodec:
             return None
         if not isinstance(value, str) or value not in ALLOWED_DATE_FORMATS:
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "date_format must be 'DD/MM/YYYY', 'MM/DD/YYYY', or 'YYYY-MM-DD'",
             )
         return value
@@ -300,7 +300,7 @@ class PreferencesCodec:
             return None
         if not isinstance(value, str) or value not in ALLOWED_TIME_FORMATS:
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "time_format must be '24h' or '12h'",
             )
         return value
@@ -313,7 +313,7 @@ class PreferencesCodec:
             return None
         if not isinstance(value, list):
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"{field_name} must be a list",
             )
         cleaned: list[str] = []
@@ -321,7 +321,7 @@ class PreferencesCodec:
         for item in value:
             if not isinstance(item, str) or item not in ALLOWED_NOTIFICATION_KINDS:
                 raise HTTPException(
-                    status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status.HTTP_422_UNPROCESSABLE_CONTENT,
                     f"{field_name} contains an unknown kind",
                 )
             if item in seen:
@@ -338,12 +338,12 @@ class PreferencesCodec:
             return None
         if not isinstance(value, list):
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "custom_themes must be a list",
             )
         if len(value) > _MAX_CUSTOM_THEMES:
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"custom_themes supports at most {_MAX_CUSTOM_THEMES} themes",
             )
         seen: set[str] = set()
@@ -352,7 +352,7 @@ class PreferencesCodec:
             theme = cls._parse_custom_theme(item, index)
             if theme.id in seen:
                 raise HTTPException(
-                    status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status.HTTP_422_UNPROCESSABLE_CONTENT,
                     f"duplicate custom theme id: {theme.id}",
                 )
             seen.add(theme.id)
@@ -363,7 +363,7 @@ class PreferencesCodec:
     def _parse_custom_theme(cls, value: object, index: int) -> CustomThemeOut:
         if not isinstance(value, dict):
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"custom_themes[{index}] must be an object",
             )
         raw_id = value.get("id")
@@ -372,40 +372,40 @@ class PreferencesCodec:
         raw_tokens = value.get("tokens")
         if not isinstance(raw_id, str) or not CUSTOM_THEME_ID_RE.match(raw_id):
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"custom_themes[{index}].id is invalid",
             )
         if not isinstance(raw_name, str):
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"custom_themes[{index}].name must be a string",
             )
         name = " ".join(raw_name.split()).strip()
         if not name or len(name) > _MAX_THEME_NAME_LEN:
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"custom_themes[{index}].name must be 1–{_MAX_THEME_NAME_LEN} characters",
             )
         if not isinstance(raw_base, str) or raw_base not in ALLOWED_COLOR_SCHEMES:
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"custom_themes[{index}].base must be 'light' or 'dark'",
             )
         if not isinstance(raw_tokens, dict):
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"custom_themes[{index}].tokens must be an object",
             )
         missing = ALLOWED_THEME_TOKEN_KEYS - set(raw_tokens)
         if missing:
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"custom_themes[{index}].tokens missing keys: {', '.join(sorted(missing))}",
             )
         unknown = set(raw_tokens) - ALLOWED_THEME_TOKEN_KEYS
         if unknown:
             raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"custom_themes[{index}].tokens unknown keys: {', '.join(sorted(unknown))}",
             )
         cleaned: dict[str, str] = {}
@@ -413,14 +413,14 @@ class PreferencesCodec:
             raw_val = raw_tokens[key]
             if not isinstance(raw_val, str):
                 raise HTTPException(
-                    status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status.HTTP_422_UNPROCESSABLE_CONTENT,
                     f"custom_themes[{index}].tokens.{key} must be a string",
                 )
             try:
                 cleaned[key] = validate_theme_token_value(key, raw_val)
             except ValueError as exc:
                 raise HTTPException(
-                    status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status.HTTP_422_UNPROCESSABLE_CONTENT,
                     f"custom_themes[{index}].tokens.{key}: {exc}",
                 ) from exc
         return CustomThemeOut(id=raw_id, name=name, base=raw_base, tokens=cleaned)
