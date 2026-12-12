@@ -1028,7 +1028,7 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
                 onChanged={load}
                 compact
                 variant="plain"
-                defaultCollapsed={railStacked}
+                defaultCollapsed
                 readOnly={isExternal}
               />
               {!isExternal && (
@@ -1043,7 +1043,7 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
                 tasksById={tasksById}
                 onChanged={load}
                 variant="plain"
-                defaultCollapsed={railStacked}
+                defaultCollapsed
                 readOnly={isExternal}
               />
               {!isExternal && (
@@ -1053,7 +1053,7 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
                   canManageShares={canManageShares}
                   onChanged={load}
                   variant="plain"
-                  defaultCollapsed={railStacked}
+                  defaultCollapsed
                 />
               )}
               <CompletionSection
@@ -1063,7 +1063,7 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
                 onSchemaText={(value) => update('outcomeSchema', value)}
                 recordedOutcome={task.outcome_json}
                 variant="plain"
-                defaultCollapsed={railStacked}
+                defaultCollapsed
                 readOnly={isExternal}
               />
               <ArtifactsSection
@@ -1071,7 +1071,7 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
                 artifacts={detail.artifacts}
                 onChanged={load}
                 variant="plain"
-                defaultCollapsed={railStacked}
+                defaultCollapsed
                 allowCreate={false}
                 contentTaskId={blobScope}
               />
