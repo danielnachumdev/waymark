@@ -97,7 +97,13 @@ function TaskRow({
   const hasDue = Boolean(task.due_at)
   const isSelected = selected.has(task.id)
   const hasParent = parent != null
-  const rowClass = closed ? 'task-row closed' : 'task-row'
+  const rowClass = [
+    'task-row',
+    closed ? 'closed' : '',
+    unread ? 'unread' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return (
     <SortableSiblingItem id={task.id} disabled={dragDisabled || exiting}>

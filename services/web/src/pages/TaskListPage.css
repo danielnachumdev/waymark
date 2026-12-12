@@ -236,7 +236,16 @@
   gap: 0.5rem;
   padding-block: 0.55rem;
   padding-inline: 0.45rem 0.9rem;
-  transition: background 0.12s;
+  border-inline-start: 2px solid transparent;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+
+/* Soft accent wash + start rail so unread rows scan clearly vs read. */
+.task-row.unread {
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  border-inline-start-color: color-mix(in srgb, var(--accent) 70%, transparent);
 }
 
 .parent-chip {
@@ -268,8 +277,16 @@
   background: var(--surface-hover);
 }
 
+.task-row.unread:hover {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
 .task-row:has(.task-select:checked) {
   background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+
+.task-row.unread:has(.task-select:checked) {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
 }
 
 .task-select {
@@ -388,7 +405,14 @@
 }
 
 .task-title.unread {
-  font-weight: 650;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.task-row.unread .unread-dot {
+  width: 0.55rem;
+  height: 0.55rem;
 }
 
 .shared-mark {
