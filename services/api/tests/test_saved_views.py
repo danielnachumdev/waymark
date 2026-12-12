@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
-from waymark.main import create_app
 from tests.helpers import bootstrap_owner
+from waymark.main import create_app
 
 
 def test_saved_views_crud() -> None:

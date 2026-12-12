@@ -14,7 +14,6 @@ from waymark.models import ApiToken, Task, TaskEvent, User
 from waymark.schemas.activity import ActivityActorOut, ActivityFeedOut, ActivityItemOut
 from waymark.schemas.tasks import TaskEventOut
 
-
 _SKIP_EVENT_TYPES = frozenset({"commented"})
 _SHARE_EVENT_TYPES = frozenset({"shared", "unshared"})
 
@@ -125,9 +124,7 @@ class TaskActivityService:
     def _include_event(self, event: TaskEvent) -> bool:
         if event.type in _SKIP_EVENT_TYPES:
             return False
-        if event.type == "artifact_added" and self._payload_comment_id(event) is not None:
-            return False
-        return True
+        return event.type != "artifact_added" or self._payload_comment_id(event) is None
 
     def _payload_comment_id(self, event: TaskEvent) -> int | None:
         payload = self._parse_payload(event.payload_json)

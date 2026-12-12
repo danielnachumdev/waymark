@@ -1,16 +1,16 @@
 """Personal progress stats (/api/me/stats)."""
 
-from datetime import UTC, datetime, timedelta
 import json
+from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from tests.helpers import bearer, bootstrap_owner, link_as_contact, mint_api_token
 from waymark.db import database
 from waymark.main import create_app
 from waymark.models import Task, TaskEvent, User
 from waymark.security import password_hasher
-from tests.helpers import bearer, bootstrap_owner, link_as_contact, mint_api_token
 
 
 def _login(client: TestClient, email: str, password: str) -> None:

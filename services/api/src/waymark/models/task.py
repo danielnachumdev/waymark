@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Boolean,
@@ -15,6 +16,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from waymark.db import Base
 from waymark.models.task_public_id import PUBLIC_ID_LENGTH, new_task_public_id
+
+if TYPE_CHECKING:
+    from waymark.models.api_token import ApiToken
+    from waymark.models.artifact import Artifact
+    from waymark.models.task_comment import TaskComment
+    from waymark.models.task_event import TaskEvent
 
 
 class Task(Base):

@@ -18,7 +18,6 @@ from waymark.models import Artifact, CommentArtifact, Task, TaskComment
 from waymark.notifications import notification_dispatcher
 from waymark.schemas import ArtifactCreate, ArtifactUpdate
 
-
 _IMAGE_MEDIA_BY_EXTENSION = {
     ".avif": "image/avif",
     ".bmp": "image/bmp",

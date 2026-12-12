@@ -9,6 +9,7 @@ from waymark.schemas.notifications import NotificationOut, UnreadCountOut
 
 CanRead = Annotated[Principal, Depends(RequirePermission("tasks:read"))]
 NotificationSortParam = Literal["newest", "oldest"]
+KindFilter = Annotated[list[str] | None, Query()]
 
 
 class NotificationsApi:
@@ -46,10 +47,10 @@ class NotificationsApi:
         self,
         db: DbSession,
         principal: CanRead,
-        unread_only: bool = Query(False),
-        limit: int = Query(50, ge=1, le=200),
-        kind: list[str] | None = Query(None),
-        sort: NotificationSortParam = Query("newest"),
+        unread_only: Annotated[bool, Query()] = False,
+        limit: Annotated[int, Query(ge=1, le=200)] = 50,
+        kind: KindFilter = None,
+        sort: Annotated[NotificationSortParam, Query()] = "newest",
     ) -> list[NotificationOut]:
         return NotificationService(db).list_for_user(
             principal,
@@ -63,7 +64,7 @@ class NotificationsApi:
         self,
         db: DbSession,
         principal: CanRead,
-        kind: list[str] | None = Query(None),
+        kind: KindFilter = None,
     ) -> UnreadCountOut:
         return NotificationService(db).unread_count(principal, kinds=kind)
 
@@ -76,7 +77,7 @@ class NotificationsApi:
         self,
         db: DbSession,
         principal: CanRead,
-        kind: list[str] | None = Query(None),
+        kind: KindFilter = None,
     ) -> UnreadCountOut:
         return NotificationService(db).mark_all_read(principal, kinds=kind)
 

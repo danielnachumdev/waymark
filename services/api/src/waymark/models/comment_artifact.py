@@ -1,7 +1,13 @@
+from typing import TYPE_CHECKING
+
 from sqlalchemy import ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from waymark.db import Base
+
+if TYPE_CHECKING:
+    from waymark.models.artifact import Artifact
+    from waymark.models.task_comment import TaskComment
 
 
 class CommentArtifact(Base):

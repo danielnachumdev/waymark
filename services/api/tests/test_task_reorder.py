@@ -1,10 +1,10 @@
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
+from tests.helpers import bearer, bootstrap_owner, mint_api_token
 from waymark.db import database
 from waymark.main import create_app
 from waymark.models import Task
-from sqlalchemy import select
-from tests.helpers import bootstrap_owner, mint_api_token, bearer
 
 
 def _create(client: TestClient, title: str, **extra: object) -> dict:

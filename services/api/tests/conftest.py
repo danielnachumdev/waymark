@@ -13,9 +13,9 @@ def _isolated_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ARTIFACT_LOCAL_ROOT", str(artifact_root))
     monkeypatch.setenv("VAPID_PUBLIC_KEY", "")
     monkeypatch.setenv("VAPID_PRIVATE_KEY", "")
+    import waymark.models  # noqa: F401
     from waymark.config import get_settings
     from waymark.db import Base, database
-    import waymark.models  # noqa: F401
     from waymark.push.vapid_key_store import vapid_key_store
     from waymark.seed import rbac_seeder
 

@@ -1,5 +1,5 @@
 from collections import Counter
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
@@ -29,7 +29,7 @@ class ApiTokenUsageService:
     def usage(self, user_id: int, token_id: int, *, window_days: int) -> TokenUsageOut:
         self._require_owned(user_id, token_id)
         days = max(1, min(window_days, 90))
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         since = now - timedelta(days=days)
         rows = self._logs.rows_in_window(token_id, since=since)
         granularity = "hour" if days <= 2 else "day"
@@ -56,7 +56,7 @@ class ApiTokenUsageService:
         since = None
         if window_days is not None:
             days = max(1, min(window_days, 90))
-            since = datetime.now(timezone.utc) - timedelta(days=days)
+            since = datetime.now(UTC) - timedelta(days=days)
         total = self._logs.count_for_token_since(token_id, since=since)
         rows = self._logs.list_for_token(
             token_id, offset=offset, limit=limit, since=since
@@ -123,7 +123,7 @@ class ApiTokenUsageService:
         cursor = start
         while cursor <= today:
             bucket = datetime(
-                cursor.year, cursor.month, cursor.day, tzinfo=timezone.utc
+                cursor.year, cursor.month, cursor.day, tzinfo=UTC
             )
             out.append(
                 TokenUsageBucketOut(bucket=bucket, count=counts.get(cursor, 0))
@@ -179,5 +179,5 @@ class ApiTokenUsageService:
     @staticmethod
     def _as_utc(value: datetime) -> datetime:
         if value.tzinfo is None:
-            return value.replace(tzinfo=timezone.utc)
-        return value.astimezone(timezone.utc)
+            return value.replace(tzinfo=UTC)
+        return value.astimezone(UTC)

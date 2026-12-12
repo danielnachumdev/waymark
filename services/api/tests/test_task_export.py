@@ -6,12 +6,12 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from tests.helpers import bootstrap_owner, link_as_contact
 from waymark.config import get_settings
 from waymark.db import database
 from waymark.main import create_app
 from waymark.models import User
 from waymark.security import password_hasher
-from tests.helpers import bootstrap_owner, link_as_contact
 
 
 def _create_task(client: TestClient, title: str = "Audit case") -> int:

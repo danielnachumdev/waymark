@@ -184,9 +184,9 @@ def test_migration_backfills_public_id_and_owner_numbers(tmp_path, monkeypatch) 
     monkeypatch.setenv("ARTIFACT_STORAGE", "local")
     monkeypatch.setenv("ARTIFACT_LOCAL_ROOT", str(tmp_path / "artifacts"))
 
+    import waymark.models  # noqa: F401
     from waymark.config import get_settings
     from waymark.db import database
-    import waymark.models  # noqa: F401
 
     get_settings.cache_clear()
     database.rebind()

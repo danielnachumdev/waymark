@@ -1,10 +1,10 @@
 from fastapi.testclient import TestClient
 
+from tests.helpers import bootstrap_owner, link_as_contact
 from waymark.db import database
 from waymark.main import create_app
 from waymark.models import User
 from waymark.security import password_hasher
-from tests.helpers import link_as_contact, bootstrap_owner
 
 
 def _create_user(email: str, display_name: str, password: str) -> User:
