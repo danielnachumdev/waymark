@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type DateFormat, type TimeFormat } from '../api'
+import { api, type DateFormat, type TextBidi, type TimeFormat } from '../api'
 import { useAuth } from '../auth'
 import { CalendarFeedSection } from '../components/CalendarFeedSection'
 import { Alert } from '../components/Feedback'
@@ -26,7 +26,14 @@ const DATETIME_PREVIEW_ISO = '2026-11-19T14:30:00'
 export function AccountPage() {
   const { t } = useTranslation(['auth', 'common'])
   const { status, setUser } = useAuth()
-  const { dateFormat, setDateFormat, timeFormat, setTimeFormat } = usePreferences()
+  const {
+    dateFormat,
+    setDateFormat,
+    timeFormat,
+    setTimeFormat,
+    textBidi,
+    setTextBidi,
+  } = usePreferences()
   const toast = useToast()
   const user = status?.user
   const [displayName, setDisplayName] = useState(user?.display_name ?? '')
@@ -116,6 +123,26 @@ export function AccountPage() {
           </span>
           <LanguageSwitcher />
         </div>
+        <div className="pref-row">
+          <span className="pref-label">
+            <Icon name="text" />
+            {t('auth:textBidi')}
+          </span>
+          <label className="lang-switcher">
+            <span className="sr-only">{t('auth:textBidi')}</span>
+            <select
+              className="compact-select lang-select"
+              value={textBidi}
+              aria-label={t('auth:textBidi')}
+              title={t('auth:textBidiHint')}
+              onChange={(e) => setTextBidi(e.target.value as TextBidi)}
+            >
+              <option value="default">{t('auth:textBidi_default')}</option>
+              <option value="smart">{t('auth:textBidi_smart')}</option>
+            </select>
+          </label>
+        </div>
+        <p className="muted small pref-hint">{t('auth:textBidiHint')}</p>
         <div className="pref-row">
           <span className="pref-label">
             <Icon name="calendar" />

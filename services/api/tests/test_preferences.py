@@ -1,8 +1,8 @@
 from fastapi.testclient import TestClient
 
+from tests.helpers import bearer, bootstrap_owner, mint_api_token
 from waymark.main import create_app
 from waymark.schemas.preferences import ALLOWED_THEME_TOKEN_KEYS, SHADOW_THEME_TOKEN_KEYS
-from tests.helpers import bootstrap_owner, mint_api_token, bearer
 
 
 def _full_tokens(*, accent: str = "#4f46e5") -> dict[str, str]:
@@ -34,6 +34,7 @@ def test_preferences_default_empty_and_patch_persists() -> None:
     assert empty.json() == {
         "theme": None,
         "locale": None,
+        "text_bidi": None,
         "custom_themes": None,
         "task_sort_mode": None,
         "notification_kinds": None,
@@ -48,6 +49,7 @@ def test_preferences_default_empty_and_patch_persists() -> None:
         json={
             "theme": "dark",
             "locale": "he",
+            "text_bidi": "smart",
             "task_sort_mode": "date",
             "notification_kinds": ["mentioned", "shared"],
             "notification_sort": "oldest",
@@ -59,6 +61,7 @@ def test_preferences_default_empty_and_patch_persists() -> None:
     assert patched.json() == {
         "theme": "dark",
         "locale": "he",
+        "text_bidi": "smart",
         "custom_themes": None,
         "task_sort_mode": "date",
         "notification_kinds": ["mentioned", "shared"],
@@ -73,6 +76,7 @@ def test_preferences_default_empty_and_patch_persists() -> None:
     assert again.json() == {
         "theme": "dark",
         "locale": "he",
+        "text_bidi": "smart",
         "custom_themes": None,
         "task_sort_mode": "date",
         "notification_kinds": ["mentioned", "shared"],
@@ -87,6 +91,7 @@ def test_preferences_default_empty_and_patch_persists() -> None:
     assert merge.json() == {
         "theme": "light",
         "locale": "he",
+        "text_bidi": "smart",
         "custom_themes": None,
         "task_sort_mode": "date",
         "notification_kinds": ["mentioned", "shared"],
@@ -200,10 +205,14 @@ def test_preferences_reject_unknown_and_invalid() -> None:
     bad_time = client.patch("/api/me/preferences", json={"time_format": "military"})
     assert bad_time.status_code == 422
 
+    bad_bidi = client.patch("/api/me/preferences", json={"text_bidi": "rtl"})
+    assert bad_bidi.status_code == 422
+
     still_empty = client.get("/api/me/preferences")
     assert still_empty.json() == {
         "theme": None,
         "locale": None,
+        "text_bidi": None,
         "custom_themes": None,
         "task_sort_mode": None,
         "notification_kinds": None,
@@ -247,6 +256,7 @@ def test_preferences_via_api_token() -> None:
     assert got.json() == {
         "theme": None,
         "locale": "en",
+        "text_bidi": None,
         "custom_themes": None,
         "notification_kinds": None,
         "push_notification_kinds": None,
@@ -255,3 +265,16 @@ def test_preferences_via_api_token() -> None:
         "date_format": None,
         "time_format": None,
     }
+
+
+def test_preferences_text_bidi_round_trip() -> None:
+    client = TestClient(create_app())
+    bootstrap_owner(client)
+
+    smart = client.patch("/api/me/preferences", json={"text_bidi": "smart"})
+    assert smart.status_code == 200, smart.text
+    assert smart.json()["text_bidi"] == "smart"
+
+    default = client.patch("/api/me/preferences", json={"text_bidi": "default"})
+    assert default.status_code == 200, default.text
+    assert default.json()["text_bidi"] == "default"

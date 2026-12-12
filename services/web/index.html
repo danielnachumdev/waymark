@@ -42,6 +42,9 @@
           document.documentElement.lang = code
           document.documentElement.dir = dirs[code]
         }
+        const bidi = localStorage.getItem('waymark.textBidi')
+        document.documentElement.dataset.textBidi =
+          bidi === 'smart' || bidi === 'default' ? bidi : 'default'
       } catch {}
     </script>
   </head>

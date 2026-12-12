@@ -9,6 +9,7 @@ from waymark.schemas.preferences import (
     ALLOWED_LOCALES,
     ALLOWED_NOTIFICATION_SORTS,
     ALLOWED_TASK_SORT_MODES,
+    ALLOWED_TEXT_BIDI,
     ALLOWED_THEME_TOKEN_KEYS,
     ALLOWED_TIME_FORMATS,
     CUSTOM_THEME_ID_RE,
@@ -47,6 +48,11 @@ class PreferencesCodec:
             locale = self._optional_locale(data.get("locale"))
         except HTTPException:
             locale = None
+        text_bidi: str | None
+        try:
+            text_bidi = self._optional_text_bidi(data.get("text_bidi"))
+        except HTTPException:
+            text_bidi = None
         task_sort_mode: str | None
         try:
             task_sort_mode = self._optional_task_sort_mode(data.get("task_sort_mode"))
@@ -87,6 +93,7 @@ class PreferencesCodec:
         return UserPreferencesOut(
             theme=theme,
             locale=locale,
+            text_bidi=text_bidi,
             custom_themes=customs,
             task_sort_mode=task_sort_mode,
             notification_kinds=notification_kinds,
@@ -102,6 +109,8 @@ class PreferencesCodec:
             payload["theme"] = prefs.theme
         if prefs.locale is not None:
             payload["locale"] = prefs.locale
+        if prefs.text_bidi is not None:
+            payload["text_bidi"] = prefs.text_bidi
         if prefs.custom_themes is not None:
             payload["custom_themes"] = [
                 theme.model_dump(mode="json") for theme in prefs.custom_themes
@@ -126,6 +135,7 @@ class PreferencesCodec:
         self._reject_unknown_keys(patch)
         theme = current.theme
         locale = current.locale
+        text_bidi = current.text_bidi
         custom_themes = current.custom_themes
         task_sort_mode = current.task_sort_mode
         notification_kinds = current.notification_kinds
@@ -139,6 +149,8 @@ class PreferencesCodec:
             theme = self._optional_theme(patch["theme"], custom_themes)
         if "locale" in patch:
             locale = self._optional_locale(patch["locale"])
+        if "text_bidi" in patch:
+            text_bidi = self._optional_text_bidi(patch["text_bidi"])
         if "task_sort_mode" in patch:
             task_sort_mode = self._optional_task_sort_mode(patch["task_sort_mode"])
         if "notification_kinds" in patch:
@@ -169,6 +181,7 @@ class PreferencesCodec:
         return UserPreferencesOut(
             theme=theme,
             locale=locale,
+            text_bidi=text_bidi,
             custom_themes=custom_themes,
             task_sort_mode=task_sort_mode,
             notification_kinds=notification_kinds,
@@ -234,6 +247,17 @@ class PreferencesCodec:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_ENTITY,
                 "locale must be a known locale code",
+            )
+        return value
+
+    @staticmethod
+    def _optional_text_bidi(value: object | None) -> str | None:
+        if value is None:
+            return None
+        if not isinstance(value, str) or value not in ALLOWED_TEXT_BIDI:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                "text_bidi must be 'default' or 'smart'",
             )
         return value
 
