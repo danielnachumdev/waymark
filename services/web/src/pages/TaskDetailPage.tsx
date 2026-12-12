@@ -9,10 +9,21 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api, type Artifact, type Task, type TaskDetail, type TaskShare } from '../api'
+import {
+  api,
+  type Artifact,
+  type Task,
+  type TaskDetail,
+  type TaskRecurrence,
+  type TaskShare,
+} from '../api'
 import { useAuth } from '../auth'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { DueBadge, PriorityBadge, StatusBadge } from '../components/Badges'
+import {
+  RecurrenceBadge,
+  RecurrenceEditor,
+} from '../components/RecurrenceEditor'
 import { publicShareBlobScope } from '../lib/artifactObjectUrlCache'
 import {
   DateTimeField,
@@ -379,17 +390,54 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
       reason = entered || undefined
     }
     void run(async () => {
-      await api.setStatus(taskId, next, reason !== undefined ? { reason } : undefined)
+      const updated = await api.setStatus(
+        taskId,
+        next,
+        reason !== undefined ? { reason } : undefined,
+      )
+      if (next === 'done' && updated.status !== 'done' && updated.due_at) {
+        toast(
+          t('recurrence.rescheduledToast', {
+            when: formatDateTime(updated.due_at),
+          }),
+        )
+      }
       await load()
     }, t('errors.status'))
   }
 
   function confirmDone(outcome?: Record<string, unknown>) {
     void run(async () => {
-      await api.setStatus(taskId, 'done', outcome !== undefined ? { outcome } : undefined)
+      const updated = await api.setStatus(
+        taskId,
+        'done',
+        outcome !== undefined ? { outcome } : undefined,
+      )
       setCompleteOpen(false)
+      if (updated.status !== 'done' && updated.due_at) {
+        toast(
+          t('recurrence.rescheduledToast', {
+            when: formatDateTime(updated.due_at),
+          }),
+        )
+      }
       await load()
     }, t('errors.status'))
+  }
+
+  function applyRecurrence(
+    next: Omit<TaskRecurrence, 'occurrences_done'> | null,
+  ) {
+    void run(async () => {
+      if (next === null) {
+        await api.updateTask(taskId, { clear_recurrence: true })
+        toast(t('recurrence.clearedToast'))
+      } else {
+        await api.updateTask(taskId, { recurrence: next })
+        toast(t('recurrence.savedToast'))
+      }
+      await load()
+    }, t('errors.recurrence'))
   }
 
   function toggleArchive() {
@@ -654,6 +702,7 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
           <StatusBadge status={task.status} />
           <PriorityBadge priority={task.priority} />
           <DueBadge due={task.due_at} closed={Boolean(task.completed_at)} />
+          <RecurrenceBadge summary={task.recurrence_summary} />
           {!isExternal && task.shared && (
             <span className="tag shared-tag" title={t('sharedHint')}>
               <Icon name="users" size={12} />
@@ -876,6 +925,16 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
                         disabled={busy}
                         exactActive={Boolean(draft.due)}
                         onChoose={applyDueHorizon}
+                      />
+                    )}
+                    {!isExternal && (
+                      <RecurrenceEditor
+                        value={task.recurrence ?? null}
+                        summary={task.recurrence_summary}
+                        dueAt={task.due_at ?? fromLocalInput(draft.due)}
+                        disabled={busy || isClosed(task.status)}
+                        busy={busy}
+                        onSave={applyRecurrence}
                       />
                     )}
                     <label className="field">

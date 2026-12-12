@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type SavedView, type Task } from '../api'
 import { useAuth } from '../auth'
 import { DueBadge, PriorityBadge } from '../components/Badges'
+import { RecurrenceBadge } from '../components/RecurrenceEditor'
 import { Alert, EmptyState } from '../components/Feedback'
 import { Skeleton } from '../components/Skeleton'
 import { Icon } from '../components/Icon'
@@ -15,6 +16,7 @@ import { useConfirm, usePrompt } from '../lib/dialogs'
 import {
   PRIORITIES,
   STATUSES,
+  formatDateTime,
   isClosed,
   isPauseStatus,
   priorityLabel,
@@ -154,6 +156,7 @@ function TaskRow({
                 <span className="meta-item mono task-number">#{task.number}</span>
                 <PriorityBadge priority={task.priority} />
                 <DueBadge due={task.due_at} closed={closed} />
+                <RecurrenceBadge summary={task.recurrence_summary} />
                 {childCount > 0 && (
                   <span className="meta-item" title={t('subtasksDone')}>
                     <Icon name="subtasks" size={13} />
@@ -514,7 +517,7 @@ export function TaskListPage() {
       reason = entered || undefined
     }
     const statusReason = isPauseStatus(next) ? (reason ?? null) : null
-    const updatedTask: Task = {
+    const optimistic: Task = {
       ...task,
       status: next,
       status_reason: statusReason,
@@ -522,7 +525,8 @@ export function TaskListPage() {
     }
     const shouldExit =
       next === 'done' &&
-      !matchesFilterKey(updatedTask, filter, {
+      !task.recurrence &&
+      !matchesFilterKey(optimistic, filter, {
         userId,
         query: query.trim().toLowerCase(),
         pinned: new Set(),
@@ -535,10 +539,28 @@ export function TaskListPage() {
     }
     setTasks(
       (prev) =>
-        prev?.map((t) => (t.id === task.id ? updatedTask : t)) ?? null,
+        prev?.map((t) => (t.id === task.id ? optimistic : t)) ?? null,
     )
     api
       .setStatus(task.id, next, reason !== undefined ? { reason } : undefined)
+      .then((updated) => {
+        setTasks(
+          (prev) =>
+            prev?.map((t) => (t.id === task.id ? { ...t, ...updated } : t)) ??
+            null,
+        )
+        if (
+          next === 'done' &&
+          updated.status !== 'done' &&
+          updated.due_at
+        ) {
+          toast(
+            t('detail:recurrence.rescheduledToast', {
+              when: formatDateTime(updated.due_at),
+            }),
+          )
+        }
+      })
       .catch((err: Error) => {
         cancelExit(task.id)
         setError(err.message)

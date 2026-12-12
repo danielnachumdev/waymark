@@ -7,10 +7,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from waymark.api.task_watches.task_watch_service import TaskWatchService
+from waymark.api.tasks.owner_rank_allocator import OwnerRankAllocator
 from waymark.api.tasks.personal_task_number_allocator import (
     PersonalTaskNumberAllocator,
 )
-from waymark.api.tasks.owner_rank_allocator import OwnerRankAllocator
 from waymark.api.tasks.task_gateway import TaskGateway
 from waymark.api.tasks.task_response_mapper import TaskResponseMapper
 from waymark.artifacts import ArtifactGateway, ArtifactService
@@ -21,6 +21,7 @@ from waymark.models import Task, TaskEvent
 from waymark.models.task_public_id import new_task_public_id
 from waymark.notifications import notification_dispatcher
 from waymark.notifications.comment_ref_resolver import CommentRefResolver
+from waymark.recurrence import RecurrenceAdvancer, RecurrenceCodec, RecurrenceSummary
 from waymark.schemas import (
     TaskBulkUpdate,
     TaskClaimIn,
@@ -49,6 +50,9 @@ class TaskService:
         self._access = TaskAccessService(db)
         self._outcomes = DoneOutcomeEnforcer()
         self._schema_codec = OutcomeSchemaCodec()
+        self._recurrence = RecurrenceCodec()
+        self._recurrence_advancer = RecurrenceAdvancer(self._recurrence)
+        self._recurrence_summary = RecurrenceSummary()
         self._numbers = PersonalTaskNumberAllocator(db)
         self._ranks = OwnerRankAllocator()
         self._mapper = TaskResponseMapper(db)
@@ -187,6 +191,8 @@ class TaskService:
         old = task.status
         if body.status == "done":
             self._apply_done(task, body.outcome)
+            if self._maybe_advance_recurrence(task, principal, old=old):
+                return self._task_out(principal, task)
         else:
             task.outcome_json = None
         task.status = body.status
@@ -368,6 +374,11 @@ class TaskService:
             created_by_token_id=principal.token_id,
             require_artifact_on_done=body.require_artifact_on_done,
             outcome_schema_json=self._encode_schema(body.outcome_schema),
+            recurrence_json=(
+                self._recurrence.encode_in(body.recurrence)
+                if body.recurrence is not None
+                else None
+            ),
         )
 
     def _reorder_insert_index(
@@ -449,6 +460,7 @@ class TaskService:
             "priority",
             "due_at",
             "due_horizon",
+            "recurrence",
             "parent_task_id",
         }
     )
@@ -487,6 +499,7 @@ class TaskService:
             changes["rank"] = task.rank
         self._apply_parent_change(task, principal, body, changes)
         self._apply_due_change(task, body, changes)
+        self._apply_recurrence_change(task, body, changes)
         self._apply_external_id_change(task, body, changes)
         self._apply_outcome_config(task, body, changes)
         return changes
@@ -621,8 +634,10 @@ class TaskService:
         if body.clear_due_at:
             task.due_at = None
             task.due_horizon = None
+            task.recurrence_json = None
             changes["due_at"] = None
             changes["due_horizon"] = None
+            changes["recurrence"] = None
             return
         if body.due_at is not None:
             task.due_at = body.due_at
@@ -651,6 +666,8 @@ class TaskService:
             return
         if new_status == "done":
             self._apply_done(task, None)
+            if self._maybe_advance_recurrence(task, principal, old=old, commit=False):
+                return
         else:
             task.outcome_json = None
         task.status = new_status
@@ -676,6 +693,92 @@ class TaskService:
             title=f"Status → {new_status}",
             body=f"“{task.title}” moved from {old} to {new_status}",
             payload=payload,
+        )
+
+    def _maybe_advance_recurrence(
+        self,
+        task: Task,
+        principal: Principal,
+        *,
+        old: str,
+        commit: bool = True,
+    ) -> bool:
+        """If recurring, advance in place. True when advanced (not terminal done)."""
+        if task.recurrence_json is None:
+            return False
+        had_outcome = task.outcome_json is not None
+        completed_at = self._utcnow()
+        result = self._recurrence_advancer.try_advance(
+            task, completed_at=completed_at
+        )
+        if not result.advanced:
+            # Series ended — leave as normal done; caller continues done path.
+            # Advancer left status untouched when not advanced.
+            return False
+        cycle_payload: dict[str, Any] = {
+            "from": old,
+            "to": "done",
+            "recurrence_advanced": True,
+            "previous_due_at": (
+                result.previous_due.isoformat() if result.previous_due else None
+            ),
+            "next_due_at": (
+                result.next_due.isoformat() if result.next_due else None
+            ),
+            "occurrences_done": (
+                result.rule.occurrences_done if result.rule else None
+            ),
+        }
+        if had_outcome:
+            cycle_payload["outcome"] = True
+        event = task_event_recorder.record(
+            self._db,
+            task_id=task.id,
+            event_type="recurrence_advanced",
+            actor=principal,
+            payload=cycle_payload,
+        )
+        due_label = (
+            result.next_due.date().isoformat() if result.next_due is not None else ""
+        )
+        notification_dispatcher(self._db).notify_watchers(
+            task=task,
+            actor=principal,
+            kind="task_updated",
+            title=f"Rescheduled “{task.title}”",
+            body=f"Next due {due_label}",
+            payload={
+                "due_at": cycle_payload["next_due_at"],
+                "recurrence_advanced": True,
+            },
+        )
+        if commit:
+            self._commit_and_dispatch(
+                task, event, cycle_payload, principal=principal
+            )
+        return True
+
+    def _apply_recurrence_change(
+        self, task: Task, body: TaskUpdate, changes: dict
+    ) -> None:
+        if body.clear_recurrence:
+            task.recurrence_json = None
+            changes["recurrence"] = None
+            return
+        if body.recurrence is None:
+            return
+        if task.due_at is None and body.due_at is None:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "recurrence requires due_at",
+            )
+        existing = self._recurrence.decode_or_none(task.recurrence_json)
+        done = existing.occurrences_done if existing is not None else 0
+        task.recurrence_json = self._recurrence.encode_in(
+            body.recurrence, occurrences_done=done
+        )
+        changes["recurrence"] = self._recurrence_summary.summarize(
+            body.recurrence.to_rule(occurrences_done=done)
         )
 
     def _apply_status_timestamps(self, task: Task, new_status: str) -> None:
