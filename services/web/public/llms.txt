@@ -1,0 +1,11 @@
+# Waymark
+
+> Agent-native task ledger: humans and API tokens share one task system of record via Bearer auth, RBAC, and claim/lease.
+
+Start with the agent API guide before calling write endpoints. If you lack a token, ask the user to mint one with role `agent_worker` at `/tokens`. Prefer a stable `external_id` on creates so retries are idempotent.
+
+## Docs
+
+- [Agent API guide](/agents.md): Token setup (`agent_worker` + `/tokens`), auth, create/idempotency, claim-lease-release, 409/429, OpenAPI
+- [API tokens UI](/tokens): Human screen to create/revoke Bearer tokens
+- [OpenAPI](/api/openapi.json): Machine-readable HTTP schema for `/api/*`

@@ -1,7 +1,8 @@
+import pytest
 from fastapi.testclient import TestClient
 
-from waymark.main import create_app
 from tests.helpers import bearer, bootstrap_owner, mint_api_token
+from waymark.main import create_app
 
 
 def test_create_with_same_external_id_is_idempotent() -> None:
@@ -89,3 +90,34 @@ def test_create_without_external_id_still_creates_distinct_tasks() -> None:
     assert b.status_code == 201
     assert a.json()["id"] != b.json()["id"]
     assert a.json()["external_id"] is None
+
+
+def test_create_retries_when_owner_task_number_collides(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Unique race on owner_task_number should retry instead of hard 409."""
+    from waymark.api.tasks.personal_task_number_allocator import (
+        PersonalTaskNumberAllocator,
+    )
+
+    client = TestClient(create_app())
+    bootstrap_owner(client)
+    first = client.post("/api/tasks", json={"title": "Seed"})
+    assert first.status_code == 201, first.text
+    colliding_number = first.json()["number"]
+
+    real_next = PersonalTaskNumberAllocator.next_number
+    calls = {"n": 0}
+
+    def flaky_next(self: PersonalTaskNumberAllocator, user_id: int) -> int:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return colliding_number
+        return real_next(self, user_id)
+
+    monkeypatch.setattr(PersonalTaskNumberAllocator, "next_number", flaky_next)
+
+    created = client.post("/api/tasks", json={"title": "After collision"})
+    assert created.status_code == 201, created.text
+    assert created.json()["number"] != colliding_number
+    assert calls["n"] >= 2
