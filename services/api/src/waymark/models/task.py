@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Boolean,
-    DateTime,
     Float,
     ForeignKey,
     Integer,
@@ -14,7 +13,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from waymark.db import Base
+from waymark.db import Base, UTCDateTime
 from waymark.models.task_public_id import PUBLIC_ID_LENGTH, new_task_public_id
 
 if TYPE_CHECKING:
@@ -64,7 +63,7 @@ class Task(Base):
     rank: Mapped[float] = mapped_column(Float, default=0.0)
     # whatsapp | ui | api
     source: Mapped[str] = mapped_column(String(32), default="ui")
-    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    due_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     # Named chip / exact intent for date-mode sections (today…year|exact); null = legacy.
     due_horizon: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # JSON RecurrenceRule; null = not recurring (advance-in-place on done).
@@ -75,7 +74,7 @@ class Task(Base):
         ForeignKey("api_tokens.id", ondelete="SET NULL"), nullable=True
     )
     claim_expires_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
+        UTCDateTime(), nullable=True
     )
     # Last claim/release/heartbeat conflict or agent-reported failure message.
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -91,13 +90,13 @@ class Task(Base):
     # Validated outcome JSON recorded when status → done.
     outcome_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
+        UTCDateTime(), nullable=True
     )
     cancelled_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
+        UTCDateTime(), nullable=True
     )
     archived_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
+        UTCDateTime(), nullable=True
     )
     # Shared "has unread activity" bit for the task list. Display is viewer-aware:
     # when unread is true and unread_except_user_id == viewer, that viewer sees read
@@ -105,10 +104,10 @@ class Task(Base):
     unread: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     unread_except_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
+        UTCDateTime(), server_default=func.now()
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+        UTCDateTime(), server_default=func.now(), onupdate=func.now()
     )
 
     parent: Mapped["Task | None"] = relationship(remote_side=[id], backref="children")

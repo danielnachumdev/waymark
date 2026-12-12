@@ -1,10 +1,10 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, Text, func
+from sqlalchemy import ForeignKey, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from waymark.db import Base
+from waymark.db import Base, UTCDateTime
 
 if TYPE_CHECKING:
     from waymark.models.comment_artifact import CommentArtifact
@@ -24,10 +24,10 @@ class TaskComment(Base):
     body: Mapped[str] = mapped_column(Text)
     refs_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
+        UTCDateTime(), server_default=func.now()
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+        UTCDateTime(), server_default=func.now(), onupdate=func.now()
     )
 
     task: Mapped["Task"] = relationship(back_populates="comments")

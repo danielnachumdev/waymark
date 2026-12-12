@@ -182,7 +182,7 @@ class TaskClaimService:
     def _lease_is_active(self, task: Task) -> bool:
         if task.claimed_by_token_id is None or task.claim_expires_at is None:
             return False
-        return self._as_utc(task.claim_expires_at) > self._utcnow()
+        return task.claim_expires_at > self._utcnow()
 
     @staticmethod
     def _normalize_lease_seconds(lease_seconds: int) -> int:
@@ -196,9 +196,3 @@ class TaskClaimService:
     @staticmethod
     def _utcnow() -> datetime:
         return datetime.now(UTC)
-
-    @staticmethod
-    def _as_utc(value: datetime) -> datetime:
-        if value.tzinfo is None:
-            return value.replace(tzinfo=UTC)
-        return value.astimezone(UTC)

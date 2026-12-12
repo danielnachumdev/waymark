@@ -1,6 +1,7 @@
 from calendar import monthrange
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
+from waymark.db.utc_datetime import UTCDateTime
 from waymark.schemas.reminders import TaskReminder
 
 
@@ -8,7 +9,7 @@ class ReminderOffset:
     """Convert reminder offsets relative to a due datetime."""
 
     def trigger_at(self, due_at: datetime, reminder: TaskReminder) -> datetime:
-        due = self._normalize(due_at)
+        due = UTCDateTime.normalize(due_at)
         if reminder.amount == 0:
             return due
         if reminder.unit == "minutes":
@@ -41,9 +42,3 @@ class ReminderOffset:
         month = month_index % 12 + 1
         last = monthrange(year, month)[1]
         return when.replace(year=year, month=month, day=min(when.day, last))
-
-    @staticmethod
-    def _normalize(value: datetime) -> datetime:
-        if value.tzinfo is None:
-            return value.replace(tzinfo=UTC)
-        return value.astimezone(UTC)

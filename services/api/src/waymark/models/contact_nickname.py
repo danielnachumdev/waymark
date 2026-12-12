@@ -1,9 +1,9 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint, func
+from sqlalchemy import ForeignKey, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from waymark.db import Base
+from waymark.db import Base, UTCDateTime
 
 
 class ContactNickname(Base):
@@ -33,8 +33,8 @@ class ContactNickname(Base):
     nickname: Mapped[str] = mapped_column(String(32))
     nickname_normalized: Mapped[str] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
+        UTCDateTime(), server_default=func.now()
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+        UTCDateTime(), server_default=func.now(), onupdate=func.now()
     )

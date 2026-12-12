@@ -101,10 +101,10 @@ class MeStatsService:
             wip=WipStatsOut(
                 open=len(wip_tasks),
                 open_older_than_7d=sum(
-                    1 for t in wip_tasks if self._as_utc(t.created_at) < age_7
+                    1 for t in wip_tasks if t.created_at < age_7
                 ),
                 open_older_than_30d=sum(
-                    1 for t in wip_tasks if self._as_utc(t.created_at) < age_30
+                    1 for t in wip_tasks if t.created_at < age_30
                 ),
             ),
             blocked=BlockedStatsOut(count=blocked_count),
@@ -131,14 +131,14 @@ class MeStatsService:
                 continue
             if self._event_to_status(event) != "in_progress":
                 continue
-            first_ip[event.task_id] = self._as_utc(event.created_at)
+            first_ip[event.task_id] = event.created_at
         hours: list[float] = []
         for task in completed:
             start = first_ip.get(task.id)
             completed_at = task.completed_at
             if start is None or completed_at is None:
                 continue
-            delta = self._as_utc(completed_at) - start
+            delta = completed_at - start
             hours.append(delta.total_seconds() / 3600.0)
         if not hours:
             return CycleTimeStatsOut(sample_size=0, median_hours=None)
@@ -152,7 +152,7 @@ class MeStatsService:
     ) -> StreakStatsOut:
         dates = sorted(
             {
-                self._as_utc(t.completed_at).date()
+                t.completed_at.date()
                 for t in owned
                 if t.completed_at is not None
             },
@@ -173,7 +173,7 @@ class MeStatsService:
             cursor = cursor - timedelta(days=1)
 
         active = {
-            self._as_utc(t.completed_at).date()
+            t.completed_at.date()
             for t in owned
             if self._in_range(t.completed_at, window_start, now)
         }
@@ -212,7 +212,7 @@ class MeStatsService:
             if expires is None:
                 expired += 1
                 continue
-            if self._as_utc(expires) >= now:
+            if expires >= now:
                 active += 1
             else:
                 expired += 1
@@ -233,7 +233,7 @@ class MeStatsService:
         for task in owned:
             if task.completed_at is None:
                 continue
-            day = self._as_utc(task.completed_at).date()
+            day = task.completed_at.date()
             if start <= day <= end:
                 counts[day] += 1
         series: list[DayCountOut] = []
@@ -274,16 +274,7 @@ class MeStatsService:
         to_status = payload.get("to")
         return to_status if isinstance(to_status, str) else None
 
-    @staticmethod
-    def _as_utc(value: datetime) -> datetime:
-        if value.tzinfo is None:
-            return value.replace(tzinfo=UTC)
-        return value.astimezone(UTC)
-
     def _in_range(
         self, value: datetime | None, start: datetime, end: datetime
     ) -> bool:
-        if value is None:
-            return False
-        ts = self._as_utc(value)
-        return start <= ts < end
+        return value is not None and start <= value < end

@@ -1,10 +1,10 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, func
+from sqlalchemy import ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from waymark.db import Base
+from waymark.db import Base, UTCDateTime
 
 if TYPE_CHECKING:
     from waymark.models.api_token import ApiToken
@@ -26,7 +26,7 @@ class TaskEvent(Base):
     )
     payload_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
+        UTCDateTime(), server_default=func.now()
     )
 
     task: Mapped["Task"] = relationship(back_populates="events")

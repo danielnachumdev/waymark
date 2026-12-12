@@ -1,9 +1,9 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, func
+from sqlalchemy import ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from waymark.db import Base
+from waymark.db import Base, UTCDateTime
 
 
 class Notification(Base):
@@ -21,8 +21,8 @@ class Notification(Base):
     payload_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     actor_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     read_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
+        UTCDateTime(), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
+        UTCDateTime(), server_default=func.now()
     )

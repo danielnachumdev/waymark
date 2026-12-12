@@ -117,10 +117,7 @@ class InviteService:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Invite not found")
         if invite.consumed_at is not None:
             raise HTTPException(status.HTTP_410_GONE, "Invite already used")
-        expires = invite.expires_at
-        if expires.tzinfo is None:
-            expires = expires.replace(tzinfo=UTC)
-        if expires <= datetime.now(UTC):
+        if invite.expires_at <= datetime.now(UTC):
             raise HTTPException(status.HTTP_410_GONE, "Invite expired")
         return invite
 

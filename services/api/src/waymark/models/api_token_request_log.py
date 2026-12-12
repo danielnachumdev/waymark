@@ -1,10 +1,10 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, func
+from sqlalchemy import ForeignKey, Index, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from waymark.db import Base
+from waymark.db import Base, UTCDateTime
 
 if TYPE_CHECKING:
     from waymark.models.api_token import ApiToken
@@ -23,7 +23,7 @@ class ApiTokenRequestLog(Base):
         ForeignKey("api_tokens.id", ondelete="CASCADE"), index=True
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), index=True
+        UTCDateTime(), server_default=func.now(), index=True
     )
     method: Mapped[str] = mapped_column(String(16))
     path: Mapped[str] = mapped_column(String(512))
