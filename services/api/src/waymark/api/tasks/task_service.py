@@ -37,6 +37,8 @@ from waymark.task_links import TaskLinkService
 from waymark.task_outcomes import DoneOutcomeEnforcer, OutcomeSchemaCodec
 from waymark.webhooks import WebhookDeliveryService
 
+_CREATE_UNIQUE_RETRIES = 5
+
 
 class TaskService:
     def __init__(self, db: Session) -> None:
@@ -90,47 +92,16 @@ class TaskService:
         """Create a task, or return the existing one when external_id matches.
 
         Returns (task, created) where created is False on idempotent external_id hit.
+        Retries briefly on unique races (owner_task_number / public_id).
         """
         external_id = self._normalize_external_id(body.external_id)
-        if external_id is not None:
-            existing = self._gateway.get_by_owner_external_id(
-                principal.user_id, external_id
-            )
-            if existing is not None:
-                return self._task_out(principal, existing), False
-
-        parent_internal = None
-        if body.parent_task_id is not None:
-            parent = self._access.get_task(
-                principal, body.parent_task_id, "tasks:write"
-            )
-            if parent.archived_at is not None:
-                raise HTTPException(status.HTTP_400_BAD_REQUEST, "Parent is archived")
-            parent_internal = parent.id
-
-        task = self._build_new_task(
+        existing = self._existing_by_external_id(principal, external_id)
+        if existing is not None:
+            return existing, False
+        parent_internal = self._resolve_create_parent(principal, body)
+        return self._create_with_unique_retries(
             principal, body, external_id=external_id, parent_internal=parent_internal
         )
-        try:
-            self._gateway.add(task)
-            self._sync_description_refs(principal, task)
-            task_event_recorder.record(
-                self._db,
-                task_id=task.id,
-                event_type="created",
-                actor=principal,
-                payload={
-                    "title": task.title,
-                    "priority": task.priority,
-                    "external_id": task.external_id,
-                },
-            )
-            TaskWatchService(self._db).ensure_watching(principal.user_id, task.id)
-            self._gateway.commit()
-        except IntegrityError:
-            return self._recover_create_race(principal, external_id)
-        self._gateway.refresh(task)
-        return self._task_out(principal, task), True
 
     def get_detail(self, principal: Principal, task_ref: str) -> TaskDetailOut:
         task = self._access.get_task(principal, task_ref, "tasks:read")
@@ -536,17 +507,79 @@ class TaskService:
         stripped = external_id.strip()
         return stripped or None
 
+    def _existing_by_external_id(
+        self, principal: Principal, external_id: str | None
+    ) -> TaskOut | None:
+        if external_id is None:
+            return None
+        existing = self._gateway.get_by_owner_external_id(
+            principal.user_id, external_id
+        )
+        if existing is None:
+            return None
+        return self._task_out(principal, existing)
+
+    def _resolve_create_parent(
+        self, principal: Principal, body: TaskCreate
+    ) -> int | None:
+        if body.parent_task_id is None:
+            return None
+        parent = self._access.get_task(
+            principal, body.parent_task_id, "tasks:write"
+        )
+        if parent.archived_at is not None:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Parent is archived")
+        return parent.id
+
+    def _create_with_unique_retries(
+        self,
+        principal: Principal,
+        body: TaskCreate,
+        *,
+        external_id: str | None,
+        parent_internal: int | None,
+    ) -> tuple[TaskOut, bool]:
+        for _ in range(_CREATE_UNIQUE_RETRIES):
+            task = self._build_new_task(
+                principal,
+                body,
+                external_id=external_id,
+                parent_internal=parent_internal,
+            )
+            try:
+                self._persist_new_task(principal, task)
+            except IntegrityError:
+                recovered = self._recover_create_race(principal, external_id)
+                if recovered is not None:
+                    return recovered, False
+                continue
+            self._gateway.refresh(task)
+            return self._task_out(principal, task), True
+        raise HTTPException(status.HTTP_409_CONFLICT, "Could not create task")
+
+    def _persist_new_task(self, principal: Principal, task: Task) -> None:
+        self._gateway.add(task)
+        self._sync_description_refs(principal, task)
+        task_event_recorder.record(
+            self._db,
+            task_id=task.id,
+            event_type="created",
+            actor=principal,
+            payload={
+                "title": task.title,
+                "priority": task.priority,
+                "external_id": task.external_id,
+            },
+        )
+        TaskWatchService(self._db).ensure_watching(principal.user_id, task.id)
+        self._gateway.commit()
+
     def _recover_create_race(
         self, principal: Principal, external_id: str | None
-    ) -> tuple[TaskOut, bool]:
+    ) -> TaskOut | None:
+        """After IntegrityError: return existing external_id hit, else None to retry."""
         self._gateway.rollback()
-        if external_id is not None:
-            existing = self._gateway.get_by_owner_external_id(
-                principal.user_id, external_id
-            )
-            if existing is not None:
-                return self._task_out(principal, existing), False
-        raise HTTPException(status.HTTP_409_CONFLICT, "Could not create task")
+        return self._existing_by_external_id(principal, external_id)
 
     def _apply_outcome_config(
         self, task: Task, body: TaskUpdate, changes: dict

@@ -1,0 +1,10 @@
+# Waymark
+
+> Agent-native task ledger: humans and API tokens share one task system of record via Bearer auth, RBAC, and claim/lease.
+
+Start with the agent API guide before calling write endpoints. Prefer a stable `external_id` on creates so retries are idempotent.
+
+## Docs
+
+- [Agent API guide](/agents.md): Auth, create/idempotency, claim-lease-release, 409/429 semantics, OpenAPI pointer
+- [OpenAPI](/api/openapi.json): Machine-readable HTTP schema for `/api/*`
