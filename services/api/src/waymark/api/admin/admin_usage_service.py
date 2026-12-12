@@ -34,7 +34,7 @@ class AdminUsageService:
         global_m, task_m = self._gateway.membership_counts_by_scope()
         active_tokens, revoked_tokens = self._gateway.token_counts()
         tasks_total, tasks_archived = self._gateway.task_totals()
-        claims_active, claims_expired = self._gateway.claim_counts(now)
+        claims_active, claims_expired = self._claim_mix(now)
         artifacts_count, artifact_bytes, by_kind = self._gateway.artifact_totals()
         invites_open, invites_consumed = self._gateway.invite_counts()
         human_events, agent_events = self._actor_mix(events)
@@ -88,6 +88,13 @@ class AdminUsageService:
     def _actor_mix(self, events: list[TaskEvent]) -> tuple[int, int]:
         agent = sum(1 for event in events if event.actor_token_id is not None)
         return len(events) - agent, agent
+
+    def _claim_mix(self, now: datetime) -> tuple[int, int]:
+        expiries = self._gateway.claim_expiries()
+        active = sum(
+            1 for expires in expiries if expires is not None and self._as_utc(expires) >= now
+        )
+        return active, len(expiries) - active
 
     def _event_counts(self, events: list[TaskEvent]) -> list[UsageCountOut]:
         counts = Counter(event.type for event in events)
