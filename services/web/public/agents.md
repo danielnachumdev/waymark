@@ -1,12 +1,27 @@
 # Waymark agent API guide
 
-Operational notes for Bearer API tokens (edge agents, bots, automations). Humans using the SPA are out of scope here.
+Operational notes for Bearer API tokens (edge agents, bots, automations).
+
+## Getting a token (ask the human)
+
+Agents cannot mint tokens themselves. If you have no Bearer token (or get **401**):
+
+1. Ask the user to open the API tokens screen and create a token for you.
+2. Tell them to choose the **`agent_worker`** role (recommended least-privilege role for claim/work/release agents).
+3. Send them this deep link (same origin as this Waymark instance):
+
+   **`/tokens`** → full URL `{origin}/tokens`  
+   Example on the public deploy: `https://waymark.danielnachum.com/tokens`
+
+4. Have them paste the raw token back once (it is shown only at creation time). Store it securely; never log it.
+
+Do not ask for owner/admin roles unless the user explicitly needs broader permissions.
 
 ## Auth
 
 Send `Authorization: Bearer <token>` on every `/api/*` call (except public calendar/share URLs and `/api/health`).
 
-Tokens are minted in the product UI (or admin flows) and may be downscoped via `role_id`. Missing/invalid auth → **401**.
+Tokens are minted in the product UI at [`/tokens`](/tokens) and may be downscoped via `role_id` (prefer **`agent_worker`**). Missing/invalid auth → **401**.
 
 ## Identity
 
