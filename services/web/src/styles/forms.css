@@ -122,6 +122,15 @@ textarea.mono {
   box-shadow: var(--shadow-sm);
 }
 
+.segmented.small {
+  height: var(--control-h-sm);
+}
+
+.segmented.small button {
+  padding-inline: 0.6rem;
+  font-size: 0.82rem;
+}
+
 .dropzone {
   position: relative;
   display: flex;

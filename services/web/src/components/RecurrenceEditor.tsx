@@ -10,6 +10,7 @@ import {
 import { usePreferences } from '../preferences'
 import { formatDateTime } from '../lib/format'
 import { Icon } from './Icon'
+import './RuleEditor.css'
 import './RecurrenceEditor.css'
 
 const WEEKDAYS: RecurrenceWeekday[] = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
@@ -72,12 +73,12 @@ export function RecurrenceEditor({
   }
 
   return (
-    <div className="recurrence-editor">
-      <div className="recurrence-summary-row">
-        <span className="field-label">{t('recurrence.label')}</span>
+    <div className="rule-editor">
+      <div className="field">
+        <span>{t('recurrence.label')}</span>
         <button
           type="button"
-          className="recurrence-trigger"
+          className={value ? 'rule-trigger' : 'rule-trigger empty'}
           disabled={disabled || busy}
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
@@ -89,14 +90,14 @@ export function RecurrenceEditor({
               : t('recurrence.none')}
           </span>
           {value?.mode === 'completion' ? (
-            <span className="recurrence-mode-tag">{t('recurrence.modeCompletionShort')}</span>
+            <span className="tag accent">{t('recurrence.modeCompletionShort')}</span>
           ) : null}
         </button>
       </div>
       {open ? (
-        <div className="recurrence-sheet" role="group" aria-label={t('recurrence.sheetTitle')}>
+        <div className="rule-sheet" role="group" aria-label={t('recurrence.sheetTitle')}>
           {!dueAt ? (
-            <p className="recurrence-warn">{t('recurrence.needsDue')}</p>
+            <p className="rule-warn">{t('recurrence.needsDue')}</p>
           ) : null}
           <label className="field">
             <span>{t('recurrence.freq')}</span>
@@ -134,8 +135,8 @@ export function RecurrenceEditor({
                     type="button"
                     className={
                       draft.by_weekday.includes(day)
-                        ? 'recurrence-day active'
-                        : 'recurrence-day'
+                        ? 'chip recurrence-day active'
+                        : 'chip recurrence-day'
                     }
                     disabled={!dueAt || disabled}
                     onClick={() => toggleWeekday(day)}
@@ -229,7 +230,7 @@ export function RecurrenceEditor({
               </ul>
             </div>
           ) : null}
-          <div className="recurrence-actions">
+          <div className="rule-actions">
             {value ? (
               <button
                 type="button"
@@ -271,9 +272,9 @@ export function RecurrenceBadge({
   const { t } = useTranslation('detail')
   if (!summary) return null
   return (
-    <span className="recurrence-badge" title={summary}>
-      <Icon name="repeat" size={13} />
-      {summary || t('recurrence.label')}
+    <span className="tag accent meta-pill" title={summary}>
+      <Icon name="repeat" size={12} />
+      <span>{summary || t('recurrence.label')}</span>
     </span>
   )
 }

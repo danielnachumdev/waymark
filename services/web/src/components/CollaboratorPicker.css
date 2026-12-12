@@ -33,7 +33,7 @@
   background: var(--surface);
   max-height: 12rem;
   overflow: auto;
-  box-shadow: var(--shadow-sm, 0 4px 16px color-mix(in srgb, var(--text) 12%, transparent));
+  box-shadow: var(--shadow-md);
 }
 
 .collaborator-picker-empty {

@@ -6,7 +6,7 @@
   padding: 0.75rem 0.85rem 0.9rem;
   border-top: 1px solid var(--border);
   background: color-mix(in srgb, var(--surface-2, var(--surface)) 70%, transparent);
-  border-radius: 0 0 var(--radius-md, 8px) var(--radius-md, 8px);
+  border-radius: 0 0 var(--radius) var(--radius);
 }
 
 .token-usage-toolbar {
@@ -23,7 +23,7 @@
 }
 
 .token-usage-windows .btn.is-active {
-  background: var(--accent-soft, color-mix(in srgb, var(--accent) 18%, transparent));
+  background: var(--accent-soft);
   color: var(--accent);
 }
 
@@ -64,7 +64,7 @@
 
 .token-usage-path-list code,
 .token-usage-path {
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--mono);
   font-size: 0.78rem;
   word-break: break-all;
 }

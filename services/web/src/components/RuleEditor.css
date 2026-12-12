@@ -1,0 +1,101 @@
+/* Shared shell for the rail's popover-style rule editors (repeat, reminders). */
+.rule-editor {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.rule-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-width: 0;
+  height: var(--control-h);
+  padding: 0 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  text-align: start;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.rule-trigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rule-trigger .icon {
+  color: var(--muted);
+}
+
+.rule-trigger.empty {
+  color: var(--muted);
+}
+
+.rule-trigger:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.rule-trigger[aria-expanded='true'] {
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}
+
+.rule-trigger:disabled {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.rule-trigger .tag {
+  margin-inline-start: auto;
+}
+
+.rule-sheet {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.rule-sheet input,
+.rule-sheet select {
+  background-color: var(--surface);
+}
+
+.rule-warn,
+.rule-hint {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.rule-warn {
+  color: var(--warning);
+}
+
+.rule-hint {
+  color: var(--muted);
+}
+
+.rule-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+
+/* Header + task-row summary: accent tag that clips long rules. */
+.meta-pill {
+  max-width: 16rem;
+  min-width: 0;
+}
+
+.meta-pill > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -85,10 +85,17 @@
   color: var(--text);
 }
 
-.chip.active {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--bg);
+/* One "selected" language for every pill: filter chips, toggles, presets. */
+.chip.active,
+.chip[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* Computed filters (Today, Mine only, …) vs plain status filters. */
