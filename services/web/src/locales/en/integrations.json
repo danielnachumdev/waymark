@@ -146,7 +146,8 @@
       "file": "File",
       "text": "Note",
       "link": "Link",
-      "json": "JSON"
+      "json": "JSON",
+      "location": "Location"
     },
     "uploadersTitle": "By uploader",
     "uploader": "Uploader",

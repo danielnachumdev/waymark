@@ -148,7 +148,8 @@
       "file": "קובץ",
       "text": "הערה",
       "link": "קישור",
-      "json": "JSON"
+      "json": "JSON",
+      "location": "מיקום"
     },
     "uploadersTitle": "לפי מעלה",
     "uploader": "מעלה",

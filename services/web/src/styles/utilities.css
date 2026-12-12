@@ -7,6 +7,13 @@ html[data-text-bidi='smart'] textarea {
   unicode-bidi: plaintext;
 }
 
+/* Placeholders are UI copy: resolve their own direction so English hints
+   don't render as "...Add a task" while the caret still starts RTL. */
+html[data-text-bidi='smart'] input::placeholder,
+html[data-text-bidi='smart'] textarea::placeholder {
+  unicode-bidi: plaintext;
+}
+
 /* User-authored text: isolate from chrome; mixed strings use dir=auto for word
    order while CSS keeps justification aligned to the UI locale (html[dir]). */
 .user-bidi {

@@ -49,7 +49,6 @@
 .page.is-external-readonly .detail-fields select,
 .page.is-external-readonly .detail-fields textarea,
 .page.is-external-readonly .detail-fields input,
-.page.is-external-readonly .notes-toolbar,
 .page.is-external-readonly .savebar {
   display: none;
 }
@@ -91,21 +90,26 @@
   padding-top: 0.3rem;
 }
 
+/* The rail spans the header row too, so the title/meta never slide under it. */
 .detail-grid {
   --detail-rail-w: 22rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--detail-rail-w);
-  grid-template-areas: 'main rail';
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'head rail'
+    'main rail';
   align-items: stretch;
-  gap: 0;
+  gap: 1.25rem 0;
   /* Bleed the rail to the page edge so collapsed state is a full strip. */
-  margin-inline-end: calc(-1 * clamp(1.25rem, 2.2vw, 2.75rem));
+  margin-inline-end: calc(-1 * var(--page-pad-x));
 }
 
 .detail-grid.side-collapsed {
   --detail-rail-w: 4rem;
 }
 
+.detail-head,
 .detail-main,
 .detail-side {
   display: grid;
@@ -114,9 +118,16 @@
   min-width: 0;
 }
 
+.detail-head {
+  grid-area: head;
+  align-content: start;
+  padding-inline-end: 1.5rem;
+}
+
 .detail-main {
   grid-area: main;
-  padding-inline-end: 1.25rem;
+  align-content: start;
+  padding-inline-end: 1.5rem;
 }
 
 .detail-rail {
@@ -124,8 +135,8 @@
   grid-area: rail;
   align-self: stretch;
   min-width: 0;
-  min-height: calc(100dvh - 1.75rem);
-  margin-block: -1.75rem -4rem;
+  min-height: calc(100dvh - var(--page-pad-top));
+  margin-block: calc(-1 * var(--page-pad-top)) calc(-1 * var(--page-pad-bottom));
   border-inline-start: 1px solid var(--border);
   background: var(--surface);
 }
@@ -237,18 +248,6 @@
   gap: 0.5rem;
 }
 
-.notes-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.notes-mode.active {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
-  background: var(--accent-soft);
-}
-
 .notes textarea {
   padding: 0.6rem 0.7rem;
   border-color: transparent;
@@ -295,12 +294,6 @@
   }
 }
 
-.horizon-chip.active {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
-  background: var(--accent-soft);
-}
-
 .btn.watching {
   color: var(--accent);
   background: var(--accent-soft);
@@ -317,13 +310,16 @@
   .detail-grid,
   .detail-grid.side-collapsed {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
     grid-template-areas:
+      'head'
       'rail'
       'main';
     row-gap: 1rem;
     margin-inline-end: 0;
   }
 
+  .detail-head,
   .detail-main {
     padding-inline-end: 0;
   }
@@ -432,10 +428,5 @@
   .notes-preview {
     min-height: 5rem;
     font-size: 0.92rem;
-  }
-
-  .notes-toolbar .notes-mode {
-    flex: 1 1 auto;
-    justify-content: center;
   }
 }

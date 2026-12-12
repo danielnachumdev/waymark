@@ -8,9 +8,9 @@
 .location-map-frame {
   position: relative;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--radius);
   border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
-  background: color-mix(in srgb, var(--panel) 70%, var(--bg));
+  background: var(--surface-2);
   aspect-ratio: 16 / 10;
   min-height: 140px;
 }
@@ -18,7 +18,7 @@
 .location-map-frame-hover {
   aspect-ratio: 4 / 3;
   min-height: 120px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 
 .location-map-frame-full {

@@ -145,9 +145,11 @@
   color: var(--text);
 }
 
-.filter-sheet-item.active {
-  background: var(--text);
-  color: var(--bg);
+.filter-sheet-item.active,
+.filter-sheet-saved.active .filter-sheet-item {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .filter-sheet-item.smart:not(.active) {
@@ -163,11 +165,6 @@
 .filter-sheet-saved .filter-sheet-item {
   flex: 1;
   min-width: 0;
-}
-
-.filter-sheet-saved.active .filter-sheet-item {
-  background: var(--text);
-  color: var(--bg);
 }
 
 .filter-sheet-empty {
@@ -489,9 +486,31 @@
   padding: 0;
 }
 
+/* Date mode: each horizon is its own card under a heading, like other
+   sectioned pages; the outer tree drops its card chrome. */
+.task-tree.date-sections {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.date-sections .due-section-list {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.date-sections .due-section-list > .task-node + .task-node {
+  border-top: 1px solid var(--border);
+}
+
 .due-section-title {
   margin: 0 0 0.45rem;
-  padding-inline: 0.15rem;
+  padding-inline: 0.25rem;
   font-size: 0.78rem;
   font-weight: 650;
   letter-spacing: 0.04em;

@@ -20,7 +20,7 @@ type Props = {
   canAdmin?: boolean
 }
 
-const KIND_ICON: Record<string, IconName> = { file: 'file', link: 'link' }
+const KIND_ICON: Record<string, IconName> = { file: 'file', link: 'link', location: 'mapPin' }
 const CONFIRM_TOKEN = 'REPLACE'
 
 function kindLabel(kind: string) {

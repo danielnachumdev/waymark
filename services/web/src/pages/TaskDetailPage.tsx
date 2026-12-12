@@ -609,152 +609,155 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
         .filter(Boolean)
         .join(' ')}
     >
-      <nav className="breadcrumb" aria-label={t('breadcrumb')}>
-        {isExternal ? (
-          <span className="muted small">{t('externalShare:subtitle')}</span>
-        ) : (
-          <Link to={task.archived_at ? '/?view=archived' : '/'}>
-            <Icon name="arrowLeft" size={14} className="flip-rtl" />
-            {task.archived_at ? t('tasks:archivedTitle') : t('tasks:title')}
-          </Link>
-        )}
-        {!isExternal && parentTask && (
-          <>
-            <Icon name="chevronRight" size={12} className="flip-rtl" />
-            <Link to={`/tasks/${parentTask.id}`} className="truncate">
-              {parentTask.title ? (
-                <UserBidiText text={parentTask.title} />
-              ) : (
-                t('parentFallback', { number: parentTask.number })
-              )}
-            </Link>
-          </>
-        )}
-        <Icon name="chevronRight" size={12} className="flip-rtl" />
-        <span className="mono">#{task.number}</span>
-      </nav>
-
-      {error && <Alert onDismiss={() => setError(null)}>{error}</Alert>}
-      {task.last_error && (
-        <Alert>
-          <strong>{t('lastError')}</strong>
-          {': '}
-          {task.last_error}
-        </Alert>
-      )}
-      {task.status_reason && isPauseStatus(task.status) && (
-        <Alert tone="warning">
-          <strong>{t('statusReason')}</strong>
-          {': '}
-          {task.status_reason}
-        </Alert>
-      )}
-      {task.archived_at && (
-        <Alert
-          tone="warning"
-          icon="archive"
-          action={
-            isExternal ? undefined : (
-              <button type="button" className="btn small" disabled={busy} onClick={toggleArchive}>
-                {t('restore')}
-              </button>
-            )
-          }
-        >
-          {t('archivedNotice', { when: formatRelative(task.archived_at) })}
-        </Alert>
-      )}
-
-      <header className="detail-header">
-        <div className="detail-title-row">
-          {isExternal ? (
-            <h1 className="detail-title-readonly">
-              <UserBidiText text={draft.title} />
-            </h1>
-          ) : (
-            <textarea
-              {...userBidiAttrs(draft.title, 'title-input')}
-              value={draft.title}
-              rows={1}
-              aria-label={t('titleLabel')}
-              placeholder={t('titleLabel')}
-              onChange={(e) => update('title', e.target.value.replace(/\n/g, ''))}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault()
-                  save()
-                }
-              }}
-            />
-          )}
-          {!isExternal && (
-            <div className="detail-actions">
-              <button
-                type="button"
-                className={task.unread ? 'icon-btn unread-active' : 'icon-btn'}
-                disabled={busy}
-                aria-pressed={task.unread}
-                aria-label={task.unread ? t('tasks:markRead') : t('tasks:markUnread')}
-                title={task.unread ? t('tasks:markRead') : t('tasks:markUnread')}
-                onClick={toggleUnread}
-              >
-                <Icon name={task.unread ? 'mail' : 'mailOpen'} />
-              </button>
-              <button
-                type="button"
-                className={detail.watching ? 'btn small watching' : 'btn small'}
-                disabled={busy}
-                aria-pressed={detail.watching}
-                title={t('watchHint')}
-                onClick={toggleWatch}
-              >
-                <Icon name={detail.watching ? 'eye' : 'eyeOff'} />
-                {detail.watching ? t('watching') : t('watch')}
-              </button>
-              <TaskLinkShareMenu taskId={task.id} title={task.title} number={task.number} />
-              <Menu label={t('common:moreActions')} items={menuItems} />
-            </div>
-          )}
-        </div>
-        <div className="detail-meta">
-          <StatusBadge status={task.status} />
-          <PriorityBadge priority={task.priority} />
-          <DueBadge due={task.due_at} closed={Boolean(task.completed_at)} />
-          <RecurrenceBadge summary={task.recurrence_summary} />
-          <ReminderBadge
-            summary={task.reminders_summary}
-            count={task.reminders?.length}
-          />
-          {!isExternal && task.shared && (
-            <span className="tag shared-tag" title={t('sharedHint')}>
-              <Icon name="users" size={12} />
-              {t('tasks:shared')}
-            </span>
-          )}
-          {!isExternal && task.unread && <span className="tag unread-tag">{t('unread')}</span>}
-          <span className="muted small" title={formatDateTime(task.created_at)}>
-            {t('created', { when: formatRelative(task.created_at) })}
-          </span>
-          {task.source && task.source !== 'ui' && (
-            <span className="tag">{t('via', { source: task.source })}</span>
-          )}
-        </div>
-      </header>
-
       <div
         className={sideCollapsed ? 'detail-grid side-collapsed' : 'detail-grid'}
         style={detailGridStyle}
       >
-        <div className="detail-main">
-          <Section icon="text" title={t('description')} headingId="description-label">
-            <div className="notes">
+        <div className="detail-head">
+          <nav className="breadcrumb" aria-label={t('breadcrumb')}>
+            {isExternal ? (
+              <span className="muted small">{t('externalShare:subtitle')}</span>
+            ) : (
+              <Link to={task.archived_at ? '/?view=archived' : '/'}>
+                <Icon name="arrowLeft" size={14} className="flip-rtl" />
+                {task.archived_at ? t('tasks:archivedTitle') : t('tasks:title')}
+              </Link>
+            )}
+            {!isExternal && parentTask && (
+              <>
+                <Icon name="chevronRight" size={12} className="flip-rtl" />
+                <Link to={`/tasks/${parentTask.id}`} className="truncate">
+                  {parentTask.title ? (
+                    <UserBidiText text={parentTask.title} />
+                  ) : (
+                    t('parentFallback', { number: parentTask.number })
+                  )}
+                </Link>
+              </>
+            )}
+            <Icon name="chevronRight" size={12} className="flip-rtl" />
+            <span className="mono">#{task.number}</span>
+          </nav>
+
+          {error && <Alert onDismiss={() => setError(null)}>{error}</Alert>}
+          {task.last_error && (
+            <Alert>
+              <strong>{t('lastError')}</strong>
+              {': '}
+              {task.last_error}
+            </Alert>
+          )}
+          {task.status_reason && isPauseStatus(task.status) && (
+            <Alert tone="warning">
+              <strong>{t('statusReason')}</strong>
+              {': '}
+              {task.status_reason}
+            </Alert>
+          )}
+          {task.archived_at && (
+            <Alert
+              tone="warning"
+              icon="archive"
+              action={
+                isExternal ? undefined : (
+                  <button type="button" className="btn small" disabled={busy} onClick={toggleArchive}>
+                    {t('restore')}
+                  </button>
+                )
+              }
+            >
+              {t('archivedNotice', { when: formatRelative(task.archived_at) })}
+            </Alert>
+          )}
+
+          <header className="detail-header">
+            <div className="detail-title-row">
+              {isExternal ? (
+                <h1 className="detail-title-readonly">
+                  <UserBidiText text={draft.title} />
+                </h1>
+              ) : (
+                <textarea
+                  {...userBidiAttrs(draft.title, 'title-input')}
+                  value={draft.title}
+                  rows={1}
+                  aria-label={t('titleLabel')}
+                  placeholder={t('titleLabel')}
+                  onChange={(e) => update('title', e.target.value.replace(/\n/g, ''))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      save()
+                    }
+                  }}
+                />
+              )}
               {!isExternal && (
-                <div className="notes-toolbar" role="group" aria-label={t('descriptionMode')}>
+                <div className="detail-actions">
                   <button
                     type="button"
-                    className={
-                      notesMode === 'edit' ? 'btn small notes-mode active' : 'btn small notes-mode'
-                    }
+                    className={task.unread ? 'icon-btn unread-active' : 'icon-btn'}
+                    disabled={busy}
+                    aria-pressed={task.unread}
+                    aria-label={task.unread ? t('tasks:markRead') : t('tasks:markUnread')}
+                    title={task.unread ? t('tasks:markRead') : t('tasks:markUnread')}
+                    onClick={toggleUnread}
+                  >
+                    <Icon name={task.unread ? 'mail' : 'mailOpen'} />
+                  </button>
+                  <button
+                    type="button"
+                    className={detail.watching ? 'btn small watching' : 'btn small'}
+                    disabled={busy}
+                    aria-pressed={detail.watching}
+                    title={t('watchHint')}
+                    onClick={toggleWatch}
+                  >
+                    <Icon name={detail.watching ? 'eye' : 'eyeOff'} />
+                    {detail.watching ? t('watching') : t('watch')}
+                  </button>
+                  <TaskLinkShareMenu taskId={task.id} title={task.title} number={task.number} />
+                  <Menu label={t('common:moreActions')} items={menuItems} />
+                </div>
+              )}
+            </div>
+            <div className="detail-meta">
+              <StatusBadge status={task.status} />
+              <PriorityBadge priority={task.priority} />
+              <DueBadge due={task.due_at} closed={Boolean(task.completed_at)} />
+              <RecurrenceBadge summary={task.recurrence_summary} />
+              <ReminderBadge
+                summary={task.reminders_summary}
+                count={task.reminders?.length}
+              />
+              {!isExternal && task.shared && (
+                <span className="tag shared-tag" title={t('sharedHint')}>
+                  <Icon name="users" size={12} />
+                  {t('tasks:shared')}
+                </span>
+              )}
+              {!isExternal && task.unread && <span className="tag unread-tag">{t('unread')}</span>}
+              <span className="muted small" title={formatDateTime(task.created_at)}>
+                {t('created', { when: formatRelative(task.created_at) })}
+              </span>
+              {task.source && task.source !== 'ui' && (
+                <span className="tag">{t('via', { source: task.source })}</span>
+              )}
+            </div>
+          </header>
+        </div>
+
+        <div className="detail-main">
+          <Section
+            icon="text"
+            title={t('description')}
+            headingId="description-label"
+            action={
+              !isExternal && (
+                <div className="segmented small" role="group" aria-label={t('descriptionMode')}>
+                  <button
+                    type="button"
+                    className={notesMode === 'edit' ? 'active' : undefined}
                     aria-pressed={notesMode === 'edit'}
                     onClick={() => setNotesMode('edit')}
                   >
@@ -762,18 +765,17 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
                   </button>
                   <button
                     type="button"
-                    className={
-                      notesMode === 'preview'
-                        ? 'btn small notes-mode active'
-                        : 'btn small notes-mode'
-                    }
+                    className={notesMode === 'preview' ? 'active' : undefined}
                     aria-pressed={notesMode === 'preview'}
                     onClick={() => setNotesMode('preview')}
                   >
                     {t('descriptionPreview')}
                   </button>
                 </div>
-              )}
+              )
+            }
+          >
+            <div className="notes">
               {!isExternal && notesMode === 'edit' ? (
                 <>
                   <textarea

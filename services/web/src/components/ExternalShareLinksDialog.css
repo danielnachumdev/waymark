@@ -7,14 +7,14 @@
   gap: 0.5rem;
   padding: 0.75rem;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: color-mix(in srgb, var(--accent) 8%, var(--surface));
 }
 
 .external-share-url {
   display: block;
   padding: 0.5rem 0.65rem;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--bg);
   overflow-wrap: anywhere;
   font-size: 0.85rem;
@@ -39,7 +39,7 @@
   gap: 0.35rem;
   padding: 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius);
 }
 
 .external-share-list li.revoked {

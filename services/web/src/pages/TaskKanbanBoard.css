@@ -76,7 +76,7 @@
 .kanban-card.dragging,
 .kanban-card.overlay {
   opacity: 0.92;
-  box-shadow: var(--shadow-md, 0 8px 24px color-mix(in srgb, #000 18%, transparent));
+  box-shadow: var(--shadow-md);
 }
 
 .kanban-card.closed .kanban-card-title {

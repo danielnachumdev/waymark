@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ReminderUnit, TaskReminder } from '../api'
 import { Icon } from './Icon'
+import './RuleEditor.css'
 import './ReminderEditor.css'
 
 const PRESETS: TaskReminder[] = [
@@ -84,12 +85,12 @@ export function ReminderEditor({
   }
 
   return (
-    <div className="reminder-editor">
-      <div className="reminder-summary-row">
-        <span className="field-label">{t('reminders.label')}</span>
+    <div className="rule-editor">
+      <div className="field">
+        <span>{t('reminders.label')}</span>
         <button
           type="button"
-          className="reminder-trigger"
+          className={value.length ? 'rule-trigger' : 'rule-trigger empty'}
           disabled={disabled || busy}
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
@@ -103,15 +104,15 @@ export function ReminderEditor({
         </button>
       </div>
       {open ? (
-        <div className="reminder-sheet" role="group" aria-label={t('reminders.sheetTitle')}>
-          {!dueAt ? <p className="reminder-warn">{t('reminders.needsDue')}</p> : null}
-          <p className="reminder-hint">{t('reminders.hint')}</p>
+        <div className="rule-sheet" role="group" aria-label={t('reminders.sheetTitle')}>
+          {!dueAt ? <p className="rule-warn">{t('reminders.needsDue')}</p> : null}
+          <p className="rule-hint">{t('reminders.hint')}</p>
           <div className="reminder-presets">
             {PRESETS.map((p) => (
               <button
                 key={keyOf(p)}
                 type="button"
-                className={has(p) ? 'reminder-chip active' : 'reminder-chip'}
+                className={has(p) ? 'chip reminder-chip active' : 'chip reminder-chip'}
                 disabled={!dueAt || disabled}
                 aria-pressed={has(p)}
                 onClick={() => togglePreset(p)}
@@ -127,7 +128,7 @@ export function ReminderEditor({
               </button>
             ))}
           </div>
-          <div className="reminder-custom">
+          <div className="field">
             <span>{t('reminders.custom')}</span>
             <div className="reminder-custom-row">
               <input
@@ -186,7 +187,7 @@ export function ReminderEditor({
               ))}
             </ul>
           ) : null}
-          <div className="reminder-actions">
+          <div className="rule-actions">
             {value.length > 0 ? (
               <button
                 type="button"
@@ -229,9 +230,9 @@ export function ReminderBadge({
 }) {
   if (!count && !summary) return null
   return (
-    <span className="reminder-badge" title={summary ?? undefined}>
-      <Icon name="bell" size={13} />
-      {summary || count}
+    <span className="tag accent meta-pill" title={summary ?? undefined}>
+      <Icon name="bell" size={12} />
+      <span>{summary || count}</span>
     </span>
   )
 }
