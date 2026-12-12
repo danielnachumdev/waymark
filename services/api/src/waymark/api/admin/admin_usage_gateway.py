@@ -129,21 +129,14 @@ class AdminUsageGateway:
             ).all()
         )
 
-    def claim_counts(self, now: datetime) -> tuple[int, int]:
-        claimed = list(
+    def claim_expiries(self) -> list[datetime | None]:
+        return list(
             self._db.scalars(
-                select(Task).where(Task.claimed_by_token_id.is_not(None))
+                select(Task.claim_expires_at).where(
+                    Task.claimed_by_token_id.is_not(None)
+                )
             ).all()
         )
-        active = 0
-        expired = 0
-        for task in claimed:
-            expires = task.claim_expires_at
-            if expires is None or expires < now:
-                expired += 1
-            else:
-                active += 1
-        return active, expired
 
     def request_logs_in_window(self, since: datetime) -> list[ApiTokenRequestLog]:
         return list(
