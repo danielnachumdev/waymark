@@ -1,6 +1,13 @@
 /* ---------- Utilities ---------- */
 
-/* User-authored text: isolate from chrome; mixed strings use dir=rtl for word
+/* Smart bidi: chrome follows locale; text editors force RTL for Hebrew typing. */
+html[data-text-bidi='smart'] input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):not([type='hidden']):not([type='submit']):not([type='button']):not([type='reset']):not([type='image']),
+html[data-text-bidi='smart'] textarea {
+  direction: rtl;
+  unicode-bidi: plaintext;
+}
+
+/* User-authored text: isolate from chrome; mixed strings use dir=auto for word
    order while CSS keeps justification aligned to the UI locale (html[dir]). */
 .user-bidi {
   unicode-bidi: isolate;

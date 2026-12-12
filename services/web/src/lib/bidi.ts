@@ -11,18 +11,20 @@ export function isMixedBidi(text: string): boolean {
 }
 
 export type UserBidiAttrs = {
-  dir?: 'rtl'
+  dir?: 'rtl' | 'auto'
   className: string
 }
 
 /**
  * Attributes for user-authored text nodes / inputs.
- * Mixed strings get `dir="rtl"` so Unicode bidi word order matches RTL UI;
+ * Mixed strings get `dir="rtl"` so Unicode bidi word order is correct;
+ * other user text uses `dir="auto"` so Hebrew-led runs flip under LTR chrome.
  * CSS keeps alignment tied to the document UI locale.
  */
 export function userBidiAttrs(text: string, extraClassName?: string): UserBidiAttrs {
   const mixed = isMixedBidi(text)
   const base = mixed ? 'user-bidi user-bidi-mixed' : 'user-bidi'
   const className = extraClassName ? `${base} ${extraClassName}` : base
-  return mixed ? { dir: 'rtl', className } : { className }
+  if (mixed) return { dir: 'rtl', className }
+  return { dir: 'auto', className }
 }

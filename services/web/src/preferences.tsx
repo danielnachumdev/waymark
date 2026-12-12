@@ -17,6 +17,7 @@ import {
   type NotificationKind,
   type NotificationSort,
   type TaskSortMode,
+  type TextBidi,
   type TimeFormat,
   type UserPreferences,
 } from './api'
@@ -68,6 +69,8 @@ export const PUSH_NOTIFICATION_KINDS_STORAGE_KEY = 'waymark.pushNotificationKind
 export const NOTIFICATION_SORT_STORAGE_KEY = 'waymark.notificationSort'
 export const DATE_FORMAT_STORAGE_KEY = 'waymark.dateFormat'
 export const TIME_FORMAT_STORAGE_KEY = 'waymark.timeFormat'
+export const TEXT_BIDI_STORAGE_KEY = 'waymark.textBidi'
+export const DEFAULT_TEXT_BIDI: TextBidi = 'default'
 
 type PreferencesContextValue = {
   theme: Theme
@@ -75,6 +78,8 @@ type PreferencesContextValue = {
   setTheme: (theme: Theme) => void
   toggleTheme: () => void
   setLocale: (locale: string) => void
+  textBidi: TextBidi
+  setTextBidi: (mode: TextBidi) => void
   taskSortMode: TaskSortMode
   setTaskSortMode: (mode: TaskSortMode) => void
   notificationKinds: NotificationKind[]
@@ -114,8 +119,34 @@ function isTaskSortMode(value: string): value is TaskSortMode {
   return value === 'custom' || value === 'date'
 }
 
+function isTextBidi(value: string): value is TextBidi {
+  return value === 'default' || value === 'smart'
+}
+
 function isNotificationSort(value: string): value is NotificationSort {
   return value === 'newest' || value === 'oldest'
+}
+
+function applyTextBidi(mode: TextBidi) {
+  document.documentElement.dataset.textBidi = mode
+}
+
+function storedTextBidi(): TextBidi | null {
+  try {
+    const value = localStorage.getItem(TEXT_BIDI_STORAGE_KEY)
+    if (!value || !isTextBidi(value)) return null
+    return value
+  } catch {
+    return null
+  }
+}
+
+function cacheTextBidi(mode: TextBidi) {
+  try {
+    localStorage.setItem(TEXT_BIDI_STORAGE_KEY, mode)
+  } catch {
+    /* ignore quota / private mode */
+  }
 }
 
 function isNotificationKind(value: string): value is NotificationKind {
@@ -292,6 +323,9 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [notificationSort, setNotificationSortState] = useState<NotificationSort>(
     () => storedNotificationSort() ?? 'newest',
   )
+  const [textBidi, setTextBidiState] = useState<TextBidi>(
+    () => storedTextBidi() ?? DEFAULT_TEXT_BIDI,
+  )
   const [dateFormat, setDateFormatState] = useState<DateFormat>(
     () => storedDateFormat() ?? DEFAULT_DATE_FORMAT,
   )
@@ -316,6 +350,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     applyDateTimeFormats(dateFormat, timeFormat)
   }, [dateFormat, timeFormat])
 
+  useEffect(() => {
+    applyTextBidi(textBidi)
+  }, [textBidi])
+
   const applyLocale = useCallback((locale: string) => {
     const code = resolveLocaleCode(locale)
     if (resolveLocaleCode(i18n.resolvedLanguage ?? i18n.language) !== code) {
@@ -334,6 +372,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         setThemeState(next.theme)
       }
       if (next.locale) applyLocale(next.locale)
+      if (next.text_bidi) {
+        cacheTextBidi(next.text_bidi)
+        setTextBidiState(next.text_bidi)
+      }
       if (next.task_sort_mode) {
         cacheTaskSortMode(next.task_sort_mode)
         setTaskSortModeState(next.task_sort_mode)
@@ -435,6 +477,16 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     } else {
       const local = storedLocale()
       if (local) seed.locale = local
+    }
+
+    if (server.text_bidi) {
+      cacheTextBidi(server.text_bidi)
+      setTextBidiState(server.text_bidi)
+    } else {
+      const local = storedTextBidi() ?? DEFAULT_TEXT_BIDI
+      seed.text_bidi = local
+      cacheTextBidi(local)
+      setTextBidiState(local)
     }
 
     if (server.task_sort_mode) {
@@ -557,6 +609,16 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       }
     },
     [applyLocale, persist],
+  )
+
+  const setTextBidi = useCallback(
+    (mode: TextBidi) => {
+      setTextBidiState(mode)
+      cacheTextBidi(mode)
+      applyTextBidi(mode)
+      void persist({ text_bidi: mode })
+    },
+    [persist],
   )
 
   const setTaskSortMode = useCallback(
@@ -715,6 +777,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setTheme,
       toggleTheme,
       setLocale,
+      textBidi,
+      setTextBidi,
       taskSortMode,
       setTaskSortMode,
       notificationKinds,
@@ -741,6 +805,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setTheme,
       toggleTheme,
       setLocale,
+      textBidi,
+      setTextBidi,
       taskSortMode,
       setTaskSortMode,
       notificationKinds,

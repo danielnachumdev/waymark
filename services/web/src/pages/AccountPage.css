@@ -11,6 +11,11 @@
   font-size: 1rem;
 }
 
+.pref-hint {
+  margin: -0.35rem 0 0.75rem;
+  max-width: 36rem;
+}
+
 .pref-row {
   display: flex;
   flex-wrap: wrap;

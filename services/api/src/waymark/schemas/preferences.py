@@ -8,6 +8,7 @@ BuiltinThemeId = Literal[
     "light", "dark", "lilac", "sage", "sky", "sand", "dusk", "slate"
 ]
 LocalePreference = Literal["en", "he"]
+TextBidiPreference = Literal["default", "smart"]
 TaskSortMode = Literal["custom", "date"]
 NotificationSortPreference = Literal["newest", "oldest"]
 DateFormatPreference = Literal["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"]
@@ -22,6 +23,7 @@ _THEME_ID_ALIASES: dict[str, str] = {"pastel": "lilac"}
 # Back-compat alias
 ALLOWED_THEMES = ALLOWED_BUILTIN_THEMES
 ALLOWED_LOCALES: frozenset[str] = frozenset({"en", "he"})
+ALLOWED_TEXT_BIDI: frozenset[str] = frozenset({"default", "smart"})
 ALLOWED_TASK_SORT_MODES: frozenset[str] = frozenset({"custom", "date"})
 ALLOWED_NOTIFICATION_SORTS: frozenset[str] = frozenset({"newest", "oldest"})
 ALLOWED_DATE_FORMATS: frozenset[str] = frozenset(
@@ -32,6 +34,7 @@ KNOWN_PREFERENCE_KEYS: frozenset[str] = frozenset(
     {
         "theme",
         "locale",
+        "text_bidi",
         "custom_themes",
         "task_sort_mode",
         "notification_kinds",
@@ -136,6 +139,7 @@ class UserPreferencesOut(BaseModel):
 
     theme: str | None = None
     locale: LocalePreference | None = None
+    text_bidi: TextBidiPreference | None = None
     custom_themes: list[CustomThemeOut] | None = None
     task_sort_mode: TaskSortMode | None = None
     notification_kinds: list[str] | None = None
@@ -152,6 +156,7 @@ class UserPreferencesPatch(BaseModel):
 
     theme: str | None = Field(default=None)
     locale: LocalePreference | None = Field(default=None)
+    text_bidi: TextBidiPreference | None = Field(default=None)
     custom_themes: list[dict[str, Any]] | None = Field(default=None)
     task_sort_mode: TaskSortMode | None = Field(default=None)
     notification_kinds: list[str] | None = Field(default=None)

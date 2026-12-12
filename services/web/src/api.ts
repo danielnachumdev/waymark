@@ -562,10 +562,12 @@ export const DEFAULT_NOTIFICATION_KINDS: NotificationKind[] = [
 
 export type DateFormat = 'DD/MM/YYYY' | 'MM/DD/YYYY' | 'YYYY-MM-DD'
 export type TimeFormat = '24h' | '12h'
+export type TextBidi = 'default' | 'smart'
 
 export type UserPreferences = {
   theme: string | null
   locale: 'en' | 'he' | null
+  text_bidi: TextBidi | null
   custom_themes: CustomThemePreference[] | null
   task_sort_mode: TaskSortMode | null
   notification_kinds: string[] | null
