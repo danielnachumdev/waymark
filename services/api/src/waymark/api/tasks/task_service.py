@@ -22,6 +22,7 @@ from waymark.models.task_public_id import new_task_public_id
 from waymark.notifications import notification_dispatcher
 from waymark.notifications.comment_ref_resolver import CommentRefResolver
 from waymark.recurrence import RecurrenceAdvancer, RecurrenceCodec, RecurrenceSummary
+from waymark.reminders import ReminderCodec, ReminderSummary
 from waymark.schemas import (
     TaskBulkUpdate,
     TaskClaimIn,
@@ -53,6 +54,8 @@ class TaskService:
         self._recurrence = RecurrenceCodec()
         self._recurrence_advancer = RecurrenceAdvancer(self._recurrence)
         self._recurrence_summary = RecurrenceSummary()
+        self._reminders = ReminderCodec()
+        self._reminder_summary = ReminderSummary()
         self._numbers = PersonalTaskNumberAllocator(db)
         self._ranks = OwnerRankAllocator()
         self._mapper = TaskResponseMapper(db)
@@ -379,6 +382,11 @@ class TaskService:
                 if body.recurrence is not None
                 else None
             ),
+            reminders_json=(
+                self._reminders.encode(body.reminders)
+                if body.reminders is not None
+                else None
+            ),
         )
 
     def _reorder_insert_index(
@@ -461,6 +469,7 @@ class TaskService:
             "due_at",
             "due_horizon",
             "recurrence",
+            "reminders",
             "parent_task_id",
         }
     )
@@ -500,6 +509,7 @@ class TaskService:
         self._apply_parent_change(task, principal, body, changes)
         self._apply_due_change(task, body, changes)
         self._apply_recurrence_change(task, body, changes)
+        self._apply_reminders_change(task, body, changes)
         self._apply_external_id_change(task, body, changes)
         self._apply_outcome_config(task, body, changes)
         return changes
@@ -635,9 +645,11 @@ class TaskService:
             task.due_at = None
             task.due_horizon = None
             task.recurrence_json = None
+            task.reminders_json = None
             changes["due_at"] = None
             changes["due_horizon"] = None
             changes["recurrence"] = None
+            changes["reminders"] = None
             return
         if body.due_at is not None:
             task.due_at = body.due_at
@@ -780,6 +792,28 @@ class TaskService:
         changes["recurrence"] = self._recurrence_summary.summarize(
             body.recurrence.to_rule(occurrences_done=done)
         )
+
+    def _apply_reminders_change(
+        self, task: Task, body: TaskUpdate, changes: dict
+    ) -> None:
+        if body.clear_reminders:
+            task.reminders_json = None
+            changes["reminders"] = None
+            return
+        if body.reminders is None:
+            return
+        if task.due_at is None and body.due_at is None:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "reminders require due_at",
+            )
+        try:
+            encoded = self._reminders.encode(body.reminders)
+        except ValueError as exc:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+        task.reminders_json = encoded
+        items = self._reminders.decode_or_empty(encoded)
+        changes["reminders"] = self._reminder_summary.summarize(items)
 
     def _apply_status_timestamps(self, task: Task, new_status: str) -> None:
         if new_status == "done":

@@ -15,6 +15,7 @@ import {
   type Task,
   type TaskDetail,
   type TaskRecurrence,
+  type TaskReminder,
   type TaskShare,
 } from '../api'
 import { useAuth } from '../auth'
@@ -24,6 +25,10 @@ import {
   RecurrenceBadge,
   RecurrenceEditor,
 } from '../components/RecurrenceEditor'
+import {
+  ReminderBadge,
+  ReminderEditor,
+} from '../components/ReminderEditor'
 import { publicShareBlobScope } from '../lib/artifactObjectUrlCache'
 import {
   DateTimeField,
@@ -440,6 +445,19 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
     }, t('errors.recurrence'))
   }
 
+  function applyReminders(next: TaskReminder[] | null) {
+    void run(async () => {
+      if (next === null || next.length === 0) {
+        await api.updateTask(taskId, { clear_reminders: true })
+        toast(t('reminders.clearedToast'))
+      } else {
+        await api.updateTask(taskId, { reminders: next })
+        toast(t('reminders.savedToast'))
+      }
+      await load()
+    }, t('errors.reminders'))
+  }
+
   function toggleArchive() {
     if (!detail) return
     void run(async () => {
@@ -703,6 +721,10 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
           <PriorityBadge priority={task.priority} />
           <DueBadge due={task.due_at} closed={Boolean(task.completed_at)} />
           <RecurrenceBadge summary={task.recurrence_summary} />
+          <ReminderBadge
+            summary={task.reminders_summary}
+            count={task.reminders?.length}
+          />
           {!isExternal && task.shared && (
             <span className="tag shared-tag" title={t('sharedHint')}>
               <Icon name="users" size={12} />
@@ -935,6 +957,16 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
                         disabled={busy || isClosed(task.status)}
                         busy={busy}
                         onSave={applyRecurrence}
+                      />
+                    )}
+                    {!isExternal && (
+                      <ReminderEditor
+                        value={task.reminders ?? []}
+                        summary={task.reminders_summary}
+                        dueAt={task.due_at ?? fromLocalInput(draft.due)}
+                        disabled={busy || isClosed(task.status)}
+                        busy={busy}
+                        onSave={applyReminders}
                       />
                     )}
                     <label className="field">
