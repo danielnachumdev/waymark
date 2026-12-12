@@ -40,6 +40,39 @@
   "deadline": "Deadline",
   "pickDeadline": "Pick deadline",
   "clearDeadline": "Clear deadline",
+  "reminders": {
+    "label": "Reminders",
+    "none": "No calendar reminders",
+    "active": "{{count}} reminders",
+    "sheetTitle": "Due reminders",
+    "needsDue": "Set a deadline before adding reminders.",
+    "hint": "Reminders sync to your calendar subscription as alerts before the due date.",
+    "atDue": "At due time",
+    "preset": {
+      "1_days": "1 day before",
+      "1_weeks": "1 week before",
+      "2_weeks": "2 weeks before",
+      "1_months": "1 month before"
+    },
+    "custom": "Custom",
+    "customLabel": "{{amount}} {{unit}} before",
+    "amount": "Amount",
+    "unitLabel": "Unit",
+    "unit": {
+      "minutes": "minutes",
+      "hours": "hours",
+      "days": "days",
+      "weeks": "weeks",
+      "months": "months"
+    },
+    "add": "Add",
+    "remove": "Remove reminder",
+    "save": "Save reminders",
+    "clear": "Clear reminders",
+    "cancel": "Cancel",
+    "savedToast": "Reminders updated",
+    "clearedToast": "Reminders cleared"
+  },
   "recurrence": {
     "label": "Repeat",
     "none": "Does not repeat",
@@ -95,6 +128,7 @@
     "save": "Could not save changes",
     "status": "Could not change status",
     "recurrence": "Could not update repeat",
+    "reminders": "Could not update reminders",
     "archive": "Could not update archive state",
     "export": "Could not download export",
     "watch": "Could not update watch",

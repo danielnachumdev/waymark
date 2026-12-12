@@ -81,6 +81,13 @@ export type TaskRecurrence = {
   occurrences_done: number
 }
 
+export type ReminderUnit = 'minutes' | 'hours' | 'days' | 'weeks' | 'months'
+
+export type TaskReminder = {
+  amount: number
+  unit: ReminderUnit
+}
+
 export type Task = {
   id: string
   number: number
@@ -112,6 +119,9 @@ export type Task = {
   recurrence?: TaskRecurrence | null
   /** Locale-neutral English summary from the API. */
   recurrence_summary?: string | null
+  /** Relative due reminders for calendar VALARM. */
+  reminders?: TaskReminder[]
+  reminders_summary?: string | null
   claimed_by_token_id: number | null
   claimed_by_token_name: string | null
   claim_expires_at: string | null

@@ -4,6 +4,7 @@ from typing import Any, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from waymark.schemas.recurrence import RecurrenceIn, RecurrenceRule
+from waymark.schemas.reminders import TaskReminder
 
 _STATUS_PATTERN = "^(backlog|in_progress|blocked|on_hold|failed|done|cancelled)$"
 PAUSE_STATUSES = frozenset({"blocked", "on_hold"})
@@ -31,14 +32,17 @@ class TaskCreate(BaseModel):
     due_at: datetime | None = None
     due_horizon: DueHorizon | None = None
     recurrence: RecurrenceIn | None = None
+    reminders: list[TaskReminder] | None = None
     external_id: str | None = Field(default=None, min_length=1, max_length=255)
     require_artifact_on_done: bool = False
     outcome_schema: dict[str, Any] | None = None
 
     @model_validator(mode="after")
-    def recurrence_requires_due(self) -> Self:
+    def recurrence_and_reminders_require_due(self) -> Self:
         if self.recurrence is not None and self.due_at is None:
             raise ValueError("recurrence requires due_at")
+        if self.reminders is not None and self.due_at is None:
+            raise ValueError("reminders require due_at")
         return self
 
 
@@ -55,6 +59,8 @@ class TaskUpdate(BaseModel):
     clear_due_at: bool = False
     recurrence: RecurrenceIn | None = None
     clear_recurrence: bool = False
+    reminders: list[TaskReminder] | None = None
+    clear_reminders: bool = False
     clear_parent: bool = False
     external_id: str | None = Field(default=None, min_length=1, max_length=255)
     clear_external_id: bool = False
@@ -66,8 +72,12 @@ class TaskUpdate(BaseModel):
     def recurrence_clear_exclusive(self) -> Self:
         if self.clear_recurrence and self.recurrence is not None:
             raise ValueError("Provide recurrence or clear_recurrence, not both")
+        if self.clear_reminders and self.reminders is not None:
+            raise ValueError("Provide reminders or clear_reminders, not both")
         if self.clear_due_at and self.recurrence is not None:
             raise ValueError("Cannot set recurrence while clearing due_at")
+        if self.clear_due_at and self.reminders is not None:
+            raise ValueError("Cannot set reminders while clearing due_at")
         return self
 
 
@@ -130,6 +140,8 @@ class TaskOut(BaseModel):
     due_horizon: DueHorizon | None = None
     recurrence: RecurrenceRule | None = None
     recurrence_summary: str | None = None
+    reminders: list[TaskReminder] = Field(default_factory=list)
+    reminders_summary: str | None = None
     claimed_by_token_id: int | None
     claimed_by_token_name: str | None = None
     claim_expires_at: datetime | None

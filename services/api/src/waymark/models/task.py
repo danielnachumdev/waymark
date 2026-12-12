@@ -62,6 +62,8 @@ class Task(Base):
     due_horizon: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # JSON RecurrenceRule; null = not recurring (advance-in-place on done).
     recurrence_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # JSON list of relative due reminders (ICS VALARM); null = none.
+    reminders_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     claimed_by_token_id: Mapped[int | None] = mapped_column(
         ForeignKey("api_tokens.id", ondelete="SET NULL"), nullable=True
     )
