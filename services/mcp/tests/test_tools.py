@@ -95,3 +95,12 @@ def test_settings_require_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("WAYMARK_API_TOKEN", raising=False)
     with pytest.raises(SystemExit):
         Settings.from_env()
+
+
+def test_list_tasks_wraps_array() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/api/tasks"
+        return httpx.Response(200, json=[{"id": "a"}, {"id": "b"}])
+
+    tools = TaskTools(_gateway_with(handler))
+    assert tools.list_tasks() == {"items": [{"id": "a"}, {"id": "b"}]}

@@ -5,7 +5,7 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 
 from waymark_mcp.http_gateway import HttpGateway
-from waymark_mcp.tools.tool_errors import call_or_error
+from waymark_mcp.tools.tool_errors import call_or_error, wrap_list
 
 
 class TaskTools:
@@ -79,10 +79,12 @@ class TaskTools:
         }
         if parent_task_id is not None:
             params["parent_task_id"] = parent_task_id
-        return call_or_error(lambda: self._http.get("/api/tasks", params=params))
+        return wrap_list(
+            call_or_error(lambda: self._http.get("/api/tasks", params=params))
+        )
 
     def list_inbox(self) -> Any:
-        return call_or_error(lambda: self._http.get("/api/tasks/inbox"))
+        return wrap_list(call_or_error(lambda: self._http.get("/api/tasks/inbox")))
 
     def get_task(self, task_id: str) -> Any:
         return call_or_error(lambda: self._http.get(f"/api/tasks/{task_id}"))

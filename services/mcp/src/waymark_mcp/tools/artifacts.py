@@ -5,7 +5,7 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 
 from waymark_mcp.http_gateway import HttpGateway
-from waymark_mcp.tools.tool_errors import call_or_error
+from waymark_mcp.tools.tool_errors import call_or_error, wrap_list
 
 
 class ArtifactTools:
@@ -46,8 +46,10 @@ class ArtifactTools:
         )
 
     def list_artifacts(self, task_id: str) -> Any:
-        return call_or_error(
-            lambda: self._http.get(f"/api/tasks/{task_id}/artifacts")
+        return wrap_list(
+            call_or_error(
+                lambda: self._http.get(f"/api/tasks/{task_id}/artifacts")
+            )
         )
 
     def create_artifact(

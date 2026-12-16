@@ -1,11 +1,12 @@
 """Map API HTTP errors to tool-facing dicts (models should see status + body)."""
 
+from collections.abc import Callable
 from typing import Any
 
 from waymark_mcp.http_gateway import ApiHttpError
 
 
-def call_or_error(fn) -> Any:
+def call_or_error(fn: Callable[[], Any]) -> Any:
     try:
         return fn()
     except ApiHttpError as exc:
@@ -15,6 +16,13 @@ def call_or_error(fn) -> Any:
             "detail": exc.body[:2000],
             "hint": _hint(exc.status),
         }
+
+
+def wrap_list(payload: Any, *, key: str = "items") -> Any:
+    """MCPServer expands bare lists into multiple TextContent blocks; wrap once."""
+    if isinstance(payload, list):
+        return {key: payload}
+    return payload
 
 
 def _hint(status: int) -> str | None:
