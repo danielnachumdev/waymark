@@ -4,7 +4,7 @@ import json
 
 from fastapi.testclient import TestClient
 
-from tests.helpers import bearer, bootstrap_owner, link_as_contact, mint_api_token
+from tests.helpers import bearer, bootstrap_owner, link_as_collaborator, mint_api_token
 from waymark.main import create_app
 from waymark.webhooks.webhook_http_gateway import WebhookHttpResult
 
@@ -204,7 +204,7 @@ def test_share_and_unshare_fire_webhooks(monkeypatch) -> None:
         sharee = user
     finally:
         session.close()
-    link_as_contact(owner_user_id=owner["id"], contact=sharee)
+    link_as_collaborator(owner_user_id=owner["id"], contact=sharee)
 
     task = client.post("/api/tasks", json={"title": "Share bridge"}).json()
     task_id = task["id"]

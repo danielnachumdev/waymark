@@ -5,10 +5,10 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from waymark.api.contacts.contact_service import ContactService
+from waymark.api.collaborators.collaborator_service import CollaboratorService
 from waymark.auth.principal import Principal
 from waymark.auth.task_access_service import TaskAccessService
-from waymark.models import Artifact, ContactNickname, Membership, Task, TaskComment, User
+from waymark.models import Artifact, Membership, Task, TaskComment, User
 from waymark.notifications.comment_ref_parser import CommentRefParser, RawCommentToken
 
 
@@ -19,7 +19,7 @@ class CommentRefResolver:
         self._db = db
         self._parser = CommentRefParser()
         self._access = TaskAccessService(db)
-        self._contacts = ContactService(db)
+        self._collaborators = CollaboratorService(db)
 
     def resolve(
         self,
@@ -33,7 +33,7 @@ class CommentRefResolver:
         if not tokens:
             return []
         people = self._mention_candidates(principal, task)
-        nicknames = self._nicknames_for_viewer(
+        nicknames = self._collaborators.nicknames_for_viewer(
             principal.user_id, {user.id for user in people}
         )
         refs: list[dict[str, Any]] = []
@@ -69,12 +69,18 @@ class CommentRefResolver:
     def nicknames_for_viewer(
         self, viewer_user_id: int, user_ids: set[int]
     ) -> dict[int, str]:
-        return self._nicknames_for_viewer(viewer_user_id, user_ids)
+        return self._collaborators.nicknames_for_viewer(viewer_user_id, user_ids)
+
+    def email_visible_to(
+        self, viewer_user_id: int, subject_user_id: int
+    ) -> bool:
+        return self._collaborators.is_collaborator(
+            viewer_user_id, subject_user_id
+        )
 
     def _mention_candidates(self, principal: Principal, task: Task) -> list[User]:
-        contact_ids = self._contacts.contact_user_ids(principal.user_id)
         on_task = self._people_on_task(task)
-        merged_ids = contact_ids | {user.id for user in on_task}
+        merged_ids = {user.id for user in on_task}
         merged_ids.discard(principal.user_id)
         if not merged_ids:
             return []
@@ -106,6 +112,8 @@ class CommentRefResolver:
     def _project_ref(
         self, principal: Principal, ref: dict[str, Any]
     ) -> dict[str, Any]:
+        if ref.get("kind") == "user":
+            return self._project_user_ref(principal, ref)
         if ref.get("kind") != "task":
             return ref
         public_id = ref.get("task_id")
@@ -128,6 +136,25 @@ class CommentRefResolver:
             "label": f"#{number}",
             "accessible": True,
         }
+
+    def _project_user_ref(
+        self, principal: Principal, ref: dict[str, Any]
+    ) -> dict[str, Any]:
+        user_id = ref.get("user_id")
+        projected = dict(ref)
+        if not isinstance(user_id, int):
+            projected["email"] = None
+            projected["nickname"] = None
+            return projected
+        if not self._collaborators.is_collaborator(principal.user_id, user_id):
+            projected["email"] = None
+            projected["nickname"] = None
+        else:
+            nicks = self._collaborators.nicknames_for_viewer(
+                principal.user_id, {user_id}
+            )
+            projected["nickname"] = nicks.get(user_id)
+        return projected
 
     @staticmethod
     def _private_task_ref(ref: dict[str, Any]) -> dict[str, Any]:
@@ -284,19 +311,6 @@ class CommentRefResolver:
         if owner is not None:
             users = [owner, *[u for u in users if u.id != owner.id]]
         return users
-
-    def _nicknames_for_viewer(
-        self, viewer_user_id: int, user_ids: set[int]
-    ) -> dict[int, str]:
-        if not user_ids:
-            return {}
-        rows = self._db.scalars(
-            select(ContactNickname).where(
-                ContactNickname.viewer_user_id == viewer_user_id,
-                ContactNickname.contact_user_id.in_(user_ids),
-            )
-        ).all()
-        return {row.contact_user_id: row.nickname for row in rows}
 
     def _match_person(
         self,

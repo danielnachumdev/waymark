@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -7,7 +8,7 @@ _NICKNAME_RE = re.compile(r"^[\w.-]+(?: [\w.-]+)*$", re.UNICODE)
 _MULTI_SPACE_RE = re.compile(r"\s+")
 
 
-class ContactOut(BaseModel):
+class CollaboratorOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -16,8 +17,8 @@ class ContactOut(BaseModel):
     nickname: str | None = None
 
 
-class ContactNicknamePatch(BaseModel):
-    """Set or clear the caller's private nickname for a contact."""
+class CollaboratorNicknamePatch(BaseModel):
+    """Set or clear the caller's private nickname for an accepted collaborator."""
 
     nickname: str | None = Field(default=...)
 
@@ -41,3 +42,18 @@ class ContactNicknamePatch(BaseModel):
                 "Nickname may use letters (any language), digits, spaces, and . _ -"
             )
         return nickname
+
+
+class CollaboratorRequestCreate(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+
+
+class CollaboratorRequestOut(BaseModel):
+    id: int
+    direction: str  # incoming | outgoing
+    status: str
+    user_id: int
+    email: str | None
+    display_name: str
+    created_at: datetime
+    responded_at: datetime | None

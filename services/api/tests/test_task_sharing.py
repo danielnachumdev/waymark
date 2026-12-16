@@ -1,7 +1,11 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from tests.helpers import invite_and_register_contact
+from tests.helpers import (
+    db_user_by_id,
+    invite_and_register_contact,
+    link_as_collaborator,
+)
 from waymark.db import database
 from waymark.main import create_app
 from waymark.models import Membership, Notification, Role, User
@@ -129,8 +133,15 @@ def test_share_editor_can_share_and_unshare_collaborators() -> None:
     client = TestClient(create_app())
     _bootstrap(client)
     task_id = client.post("/api/tasks", json={"title": "Team board"}).json()["id"]
-    invite_and_register_contact(client, email="alex@example.com", display_name="Alex")
-    invite_and_register_contact(client, email="blake@example.com", display_name="Blake")
+    alex = invite_and_register_contact(
+        client, email="alex@example.com", display_name="Alex"
+    )
+    blake = invite_and_register_contact(
+        client, email="blake@example.com", display_name="Blake"
+    )
+    link_as_collaborator(
+        owner_user_id=alex["id"], contact=db_user_by_id(blake["id"])
+    )
     assert (
         client.post(
             f"/api/tasks/{task_id}/shares",

@@ -69,7 +69,11 @@ class TaskCommentService:
         return [
             MentionableUserOut(
                 user_id=user.id,
-                email=user.email,
+                email=(
+                    user.email
+                    if self._refs.email_visible_to(principal.user_id, user.id)
+                    else None
+                ),
                 display_name=user.display_name,
                 handle=self._mention_handle(user, nicknames.get(user.id)),
                 nickname=nicknames.get(user.id),

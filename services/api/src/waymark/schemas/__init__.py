@@ -16,7 +16,12 @@ from waymark.schemas.auth import (
     UserOut,
     UserUpdate,
 )
-from waymark.schemas.contacts import ContactNicknamePatch, ContactOut
+from waymark.schemas.collaborators import (
+    CollaboratorNicknamePatch,
+    CollaboratorOut,
+    CollaboratorRequestCreate,
+    CollaboratorRequestOut,
+)
 from waymark.schemas.external_shares import (
     ExternalShareCreate,
     ExternalShareCreatedOut,
@@ -101,8 +106,10 @@ __all__ = [
     "ArtifactUpdate",
     "AuthStatusOut",
     "BootstrapIn",
-    "ContactNicknamePatch",
-    "ContactOut",
+    "CollaboratorNicknamePatch",
+    "CollaboratorOut",
+    "CollaboratorRequestCreate",
+    "CollaboratorRequestOut",
     "ExternalShareCreate",
     "ExternalShareCreatedOut",
     "ExternalShareDetailOut",

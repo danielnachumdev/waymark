@@ -11,6 +11,7 @@ export type AuthStatus = {
 }
 
 export type RegistrationInvite = {
+  with_collaborator_request?: boolean
   id: number
   email: string | null
   expires_at: string
@@ -453,11 +454,22 @@ export type MentionableUser = {
   nickname: string | null
 }
 
-export type Contact = {
+export type Collaborator = {
   id: number
   email: string | null
   display_name: string
   nickname: string | null
+}
+
+export type CollaboratorRequest = {
+  id: number
+  direction: 'incoming' | 'outgoing' | string
+  status: string
+  user_id: number
+  email: string | null
+  display_name: string
+  created_at: string
+  responded_at: string | null
 }
 
 export type TaskShare = {
@@ -573,6 +585,8 @@ export const NOTIFICATION_KINDS = [
   'mentioned',
   'shared',
   'invite_accepted',
+  'collaborator_requested',
+  'collaborator_accepted',
   'artifact_added',
   'task_updated',
   'claimed',
@@ -588,6 +602,8 @@ export const DEFAULT_NOTIFICATION_KINDS: NotificationKind[] = [
   'commented',
   'status_changed',
   'invite_accepted',
+  'collaborator_requested',
+  'collaborator_accepted',
   'artifact_added',
   'task_updated',
 ]
@@ -734,14 +750,32 @@ export const api = {
     }),
   getMyStats: (windowDays = 7) =>
     request<UserStats>(`/api/me/stats?window_days=${windowDays}`),
-  listContacts: (q?: string) => {
+  listCollaborators: (q?: string) => {
     const params = new URLSearchParams()
     if (q?.trim()) params.set('q', q.trim())
     const qs = params.toString()
-    return request<Contact[]>(`/api/me/contacts${qs ? `?${qs}` : ''}`)
+    return request<Collaborator[]>(`/api/me/collaborators${qs ? `?${qs}` : ''}`)
   },
-  patchContactNickname: (userId: number, nickname: string | null) =>
-    request<Contact>(`/api/me/contacts/${userId}`, {
+  listCollaboratorRequests: () =>
+    request<CollaboratorRequest[]>('/api/me/collaborators/requests'),
+  requestCollaborator: (email: string) =>
+    request<CollaboratorRequest>('/api/me/collaborators/requests', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+  acceptCollaboratorRequest: (requestId: number) =>
+    request<CollaboratorRequest>(
+      `/api/me/collaborators/requests/${requestId}/accept`,
+      { method: 'POST' },
+    ),
+  rejectCollaboratorRequest: (requestId: number) =>
+    request<void>(`/api/me/collaborators/requests/${requestId}/reject`, {
+      method: 'POST',
+    }),
+  removeCollaborator: (userId: number) =>
+    request<void>(`/api/me/collaborators/${userId}`, { method: 'DELETE' }),
+  patchCollaboratorNickname: (userId: number, nickname: string | null) =>
+    request<Collaborator>(`/api/me/collaborators/${userId}`, {
       method: 'PATCH',
       body: JSON.stringify({ nickname }),
     }),
@@ -762,7 +796,9 @@ export const api = {
   updateMe: (body: { display_name: string }) =>
     request<User>('/api/auth/me', { method: 'PATCH', body: JSON.stringify(body) }),
   listInvites: () => request<RegistrationInvite[]>('/api/invites'),
-  createInvite: (body: { email?: string | null } = {}) =>
+  createInvite: (
+    body: { email?: string | null; with_collaborator_request?: boolean } = {},
+  ) =>
     request<RegistrationInviteCreated>('/api/invites', {
       method: 'POST',
       body: JSON.stringify(body),

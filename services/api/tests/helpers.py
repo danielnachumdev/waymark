@@ -1,13 +1,17 @@
 """Shared test helpers (not production code)."""
 
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from waymark.db import database
-from waymark.models import ApiToken, RegistrationInvite, Role, Task, User
+from waymark.models import ApiToken, Role, Task, User
+from waymark.models.collaborator_request import (
+    STATUS_ACCEPTED,
+    CollaboratorRequest,
+)
 from waymark.security import api_token_hasher
 
 
@@ -25,7 +29,6 @@ def task_by_public_id(public_id: str) -> Task:
 
 def internal_task_id(public_id: str) -> int:
     return task_by_public_id(public_id).id
-
 
 
 def bootstrap_owner(client: TestClient) -> dict:
@@ -67,7 +70,7 @@ def bearer(raw_token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {raw_token}"}
 
 
-def invite_and_register_contact(
+def invite_and_register(
     client: TestClient,
     *,
     email: str,
@@ -75,9 +78,16 @@ def invite_and_register_contact(
     password: str = "password1234",
     owner_email: str = "ops@example.com",
     owner_password: str = "password1234",
+    with_collaborator_request: bool = False,
 ) -> dict:
-    """Invite + register a user into the owner's contact graph; leave owner logged in."""
-    invite = client.post("/api/invites", json={"email": email})
+    """Invite + register a user; leave owner logged in. No collaborator edge unless flagged."""
+    invite = client.post(
+        "/api/invites",
+        json={
+            "email": email,
+            "with_collaborator_request": with_collaborator_request,
+        },
+    )
     assert invite.status_code == 201, invite.text
     token = invite.json()["token"]
     client.post("/api/auth/logout")
@@ -100,20 +110,72 @@ def invite_and_register_contact(
     return registered.json()
 
 
-def link_as_contact(*, owner_user_id: int, contact: User) -> None:
-    """Seed the invitee edge so ``contact`` appears in the owner's collaborators."""
+def invite_and_register_contact(
+    client: TestClient,
+    *,
+    email: str,
+    display_name: str,
+    password: str = "password1234",
+    owner_email: str = "ops@example.com",
+    owner_password: str = "password1234",
+) -> dict:
+    """Invite + register and create an accepted collaborator edge with the owner."""
+    user = invite_and_register(
+        client,
+        email=email,
+        display_name=display_name,
+        password=password,
+        owner_email=owner_email,
+        owner_password=owner_password,
+    )
+    owner = client.get("/api/auth/me")
+    assert owner.status_code == 200, owner.text
+    other = db_user_by_id(user["id"])
+    link_as_collaborator(owner_user_id=owner.json()["id"], contact=other)
+    return user
+
+
+def db_user_by_id(user_id: int) -> User:
     db = database.SessionLocal()
     try:
-        db.add(
-            RegistrationInvite(
-                created_by_user_id=owner_user_id,
-                token_hash=secrets.token_hex(32),
-                email=contact.email,
-                expires_at=datetime.now(UTC) + timedelta(days=7),
-                consumed_at=datetime.now(UTC),
-                consumed_by_user_id=contact.id,
+        user = db.get(User, user_id)
+        assert user is not None
+        db.expunge(user)
+        return user
+    finally:
+        db.close()
+
+
+def link_as_collaborator(*, owner_user_id: int, contact: User) -> None:
+    """Seed an accepted collaborator edge between two users."""
+    other_user_id = contact.id
+    db = database.SessionLocal()
+    try:
+        existing = db.scalar(
+            select(CollaboratorRequest).where(
+                (
+                    (CollaboratorRequest.requester_user_id == owner_user_id)
+                    & (CollaboratorRequest.addressee_user_id == other_user_id)
+                )
+                | (
+                    (CollaboratorRequest.requester_user_id == other_user_id)
+                    & (CollaboratorRequest.addressee_user_id == owner_user_id)
+                )
             )
         )
+        if existing is not None:
+            existing.status = STATUS_ACCEPTED
+            existing.responded_at = datetime.now(UTC)
+        else:
+            db.add(
+                CollaboratorRequest(
+                    requester_user_id=owner_user_id,
+                    addressee_user_id=other_user_id,
+                    status=STATUS_ACCEPTED,
+                    responded_at=datetime.now(UTC),
+                )
+            )
         db.commit()
     finally:
         db.close()
+

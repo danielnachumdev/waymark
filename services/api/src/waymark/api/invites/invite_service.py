@@ -5,6 +5,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from waymark.api.collaborators.collaborator_service import CollaboratorService
 from waymark.api.invites.invite_gateway import InviteGateway
 from waymark.auth.principal import Principal
 from waymark.models import Membership, RegistrationInvite, Role, User
@@ -30,6 +31,7 @@ class InviteService:
             created_by_user_id=principal.user_id,
             token_hash=api_token_hasher.hash(raw),
             email=email,
+            with_collaborator_request=body.with_collaborator_request,
             expires_at=datetime.now(UTC) + INVITE_TTL,
         )
         self._gateway.add(invite)
@@ -93,8 +95,14 @@ class InviteService:
         invite.consumed_at = datetime.now(UTC)
         invite.consumed_by_user_id = user.id
         self._notify_inviter(invite, user)
+        want_collab = invite.with_collaborator_request
+        inviter_id = invite.created_by_user_id
         self._db.commit()
         self._db.refresh(user)
+        if want_collab:
+            CollaboratorService(self._db).create_pending_from_invite(
+                inviter_id, user
+            )
         return user
 
     def _notify_inviter(self, invite: RegistrationInvite, user: User) -> None:
@@ -155,6 +163,7 @@ class InviteService:
         return InviteOut(
             id=invite.id,
             email=invite.email,
+            with_collaborator_request=bool(invite.with_collaborator_request),
             expires_at=invite.expires_at,
             consumed_at=invite.consumed_at,
             consumed_by_user_id=invite.consumed_by_user_id,

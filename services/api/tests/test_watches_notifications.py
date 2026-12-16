@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from tests.helpers import bearer, link_as_contact, mint_api_token
+from tests.helpers import bearer, link_as_collaborator, mint_api_token
 from waymark.db import database
 from waymark.main import create_app
 from waymark.models import User
@@ -87,7 +87,7 @@ def test_creator_auto_watches_new_task_and_can_unwatch() -> None:
     assert client.get(f"/api/tasks/{ext_id}/watch").json() == {"watching": False}
 
     alex = _create_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     share = client.post(
         f"/api/tasks/{task_id}/shares",
         json={"email": "alex@example.com", "role": "editor"},
@@ -116,7 +116,7 @@ def test_watch_status_change_creates_notification() -> None:
     task_id = client.post("/api/tasks", json={"title": "Watched board"}).json()["id"]
 
     alex = _create_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     share = client.post(
         f"/api/tasks/{task_id}/shares",
         json={"email": "alex@example.com", "role": "editor"},
@@ -171,8 +171,8 @@ def test_comment_mentions_and_watchers() -> None:
 
     alex = _create_user("alex@example.com", "Alex", "password123")
     blair = _create_user("blair@example.com", "Blair", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
-    link_as_contact(owner_user_id=owner["id"], contact=blair)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=blair)
     client.post(
         f"/api/tasks/{task_id}/shares",
         json={"email": "alex@example.com", "role": "editor"},
@@ -224,7 +224,7 @@ def test_unwatch_stops_notifications_and_actor_skipped() -> None:
     owner = _bootstrap(client)
     task_id = client.post("/api/tasks", json={"title": "Quiet"}).json()["id"]
     alex = _create_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     client.post(
         f"/api/tasks/{task_id}/shares",
         json={"email": "alex@example.com", "role": "editor"},
@@ -254,7 +254,7 @@ def test_mark_all_read() -> None:
     owner = _bootstrap(client)
     task_id = client.post("/api/tasks", json={"title": "Batch"}).json()["id"]
     alex = _create_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     client.post(
         f"/api/tasks/{task_id}/shares",
         json={"email": "alex@example.com", "role": "viewer"},
@@ -284,7 +284,7 @@ def test_list_filter_sort_and_filtered_read_all() -> None:
     owner = _bootstrap(client)
     task_id = client.post("/api/tasks", json={"title": "Filter feed"}).json()["id"]
     alex = _create_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     client.post(
         f"/api/tasks/{task_id}/shares",
         json={"email": "alex@example.com", "role": "editor"},
@@ -377,7 +377,7 @@ def test_task_update_and_claim_notifications() -> None:
     owner = _bootstrap(client)
     task_id = client.post("/api/tasks", json={"title": "Lease watch"}).json()["id"]
     alex = _create_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     client.post(
         f"/api/tasks/{task_id}/shares",
         json={"email": "alex@example.com", "role": "viewer"},

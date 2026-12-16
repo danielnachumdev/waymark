@@ -3,7 +3,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from tests.helpers import link_as_contact
+from tests.helpers import link_as_collaborator
 from waymark.config import get_settings
 from waymark.db import database
 from waymark.main import create_app
@@ -594,7 +594,7 @@ def test_list_accessible_artifacts_includes_owned_and_shared() -> None:
     assert owned.status_code == 201
 
     alex = _create_member_user("alex@example.com", "Alex", "password1234")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     other = TestClient(create_app())
     _login(other, "alex@example.com", "password1234")
     other_task = other.post("/api/tasks", json={"title": "Alex task", "priority": 2})
@@ -658,7 +658,7 @@ def test_shared_viewer_can_read_but_not_mutate_artifacts() -> None:
     assert created.json()["can_modify"] is True
 
     alex = _create_user("alex@example.com", "Alex", "password1234")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     share = client.post(
         f"/api/tasks/{task_id}/shares",
         json={"email": "alex@example.com", "role": "viewer"},
@@ -695,7 +695,7 @@ def test_shared_editor_cannot_mutate_others_artifact() -> None:
     artifact_id = created.json()["id"]
 
     alex = _create_user("alex@example.com", "Alex", "password1234")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     share = client.post(
         f"/api/tasks/{task_id}/shares",
         json={"email": "alex@example.com", "role": "editor"},

@@ -4,7 +4,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from waymark.api.contacts.contact_service import ContactService
+from waymark.api.collaborators.collaborator_service import CollaboratorService
 from waymark.api.tasks.personal_task_number_allocator import (
     PersonalTaskNumberAllocator,
 )
@@ -24,7 +24,7 @@ class TaskShareService:
         self._access = TaskAccessService(db)
         self._rbac = RbacService(db)
         self._numbers = PersonalTaskNumberAllocator(db)
-        self._contacts = ContactService(db)
+        self._collaborators = CollaboratorService(db)
 
     def list_shares(self, principal: Principal, task_ref: str) -> list[TaskShareOut]:
         task = self._access.get_task(principal, task_ref, "tasks:read")
@@ -56,7 +56,7 @@ class TaskShareService:
             raise HTTPException(
                 status.HTTP_400_BAD_REQUEST, "Cannot share a task with its owner"
             )
-        if not self._contacts.is_contact(principal.user_id, user.id):
+        if not self._collaborators.is_collaborator(principal.user_id, user.id):
             raise HTTPException(
                 status.HTTP_403_FORBIDDEN,
                 "Can only share with collaborators",

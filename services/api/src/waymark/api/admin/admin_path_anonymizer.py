@@ -24,6 +24,7 @@ _STATIC = frozenset(
         "assignments",
         "permissions",
         "contacts",
+        "collaborators",
         "preferences",
         "push",
         "subscriptions",

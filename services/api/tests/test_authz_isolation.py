@@ -8,7 +8,7 @@ viewer/editor shares, and owner-scoped token/webhook management.
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from tests.helpers import bearer, bootstrap_owner, internal_task_id, link_as_contact, mint_api_token
+from tests.helpers import bearer, bootstrap_owner, internal_task_id, link_as_collaborator, mint_api_token
 from waymark.db import database
 from waymark.main import create_app
 from waymark.models import Membership, Notification, Role, User
@@ -68,7 +68,7 @@ def _create_task(client: TestClient, title: str = "Private task") -> str:
 
 def _share(client: TestClient, task_id: str, email: str, role: str, *, owner_user_id: int | None = None, contact: User | None = None) -> dict:
     if owner_user_id is not None and contact is not None:
-        link_as_contact(owner_user_id=owner_user_id, contact=contact)
+        link_as_collaborator(owner_user_id=owner_user_id, contact=contact)
     res = client.post(
         f"/api/tasks/{task_id}/shares",
         json={"email": email, "role": role},
