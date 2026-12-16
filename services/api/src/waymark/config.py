@@ -64,6 +64,9 @@ class Settings(BaseSettings):
     vapid_public_key: str = ""
     vapid_private_key: str = ""
     vapid_subject: str = "mailto:admin@example.com"
+    # Hosted MCP (Streamable HTTP at /mcp). Public URLs used for AuthSettings.
+    mcp_enabled: bool = True
+    public_base_url: str = "http://127.0.0.1:8000"
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -73,6 +76,14 @@ class Settings(BaseSettings):
     def running_version(self) -> str:
         baked = self.waymark_version.strip()
         return baked if baked else __version__
+
+    @property
+    def mcp_resource_url(self) -> str:
+        return f"{self.public_base_url.rstrip('/')}/mcp"
+
+    @property
+    def mcp_issuer_url(self) -> str:
+        return self.public_base_url.rstrip("/")
 
 
 @lru_cache

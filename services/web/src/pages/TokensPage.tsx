@@ -5,6 +5,7 @@ import { Alert, EmptyState } from '../components/Feedback'
 import { Skeleton } from '../components/Skeleton'
 import { Icon } from '../components/Icon'
 import { ListRow } from '../components/ListRow'
+import { McpSetupCard } from '../components/McpSetupCard'
 import { PageHeader } from '../components/PageHeader'
 import { SecretReveal } from '../components/SecretReveal'
 import { SectionHeading } from '../components/SectionHeading'
@@ -120,6 +121,8 @@ export function TokensPage() {
           {t('tokens.create')}
         </button>
       </form>
+
+      <McpSetupCard />
 
       <SectionHeading
         title={t('tokens.listTitle')}

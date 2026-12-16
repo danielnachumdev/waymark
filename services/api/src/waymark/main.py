@@ -34,28 +34,33 @@ from waymark.api import (
 from waymark.auth import AuthnMiddleware
 from waymark.config import ROOT, get_settings
 from waymark.db import database, pool_timeout_handler
+from waymark.mcp import WaymarkHostedMcp
 from waymark.rate_limit import RateLimitMiddleware
 from waymark.seed import rbac_seeder
 from waymark.token_usage import TokenUsageMiddleware
 
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
-    settings = get_settings()
-    if settings.database_url.startswith("sqlite"):
-        Path(settings.database_url.removeprefix("sqlite:///")).parent.mkdir(
-            parents=True, exist_ok=True
-        )
-    db = database.session()
-    try:
-        rbac_seeder.seed(db)
-    finally:
-        db.close()
-    yield
-
-
 def create_app() -> FastAPI:
     settings = get_settings()
+    hosted_mcp = WaymarkHostedMcp(settings) if settings.mcp_enabled else None
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        if settings.database_url.startswith("sqlite"):
+            Path(settings.database_url.removeprefix("sqlite:///")).parent.mkdir(
+                parents=True, exist_ok=True
+            )
+        db = database.session()
+        try:
+            rbac_seeder.seed(db)
+        finally:
+            db.close()
+        if hosted_mcp is None:
+            yield
+            return
+        async with hosted_mcp.session_manager.run():
+            yield
+
     app = FastAPI(
         title=settings.app_name,
         version=settings.running_version,
@@ -105,6 +110,9 @@ def create_app() -> FastAPI:
     app.include_router(tokens_api.router)
     app.include_router(webhooks_api.router)
     app.include_router(version_api.router)
+    # Mount last so /api/* stays on FastAPI routes; MCP serves /mcp.
+    if hosted_mcp is not None:
+        app.mount("/", hosted_mcp.http_app)
     return app
 
 
