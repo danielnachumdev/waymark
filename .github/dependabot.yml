@@ -18,7 +18,7 @@ updates:
         dependency-type: "development"
 
   - package-ecosystem: "pip"
-    directory: "/services/mcp"
+    directory: "/services/mcp_stdio"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10

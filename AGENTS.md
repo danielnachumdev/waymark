@@ -11,10 +11,10 @@ Product pitch for humans: [`README.md`](README.md). Keep marketing and “why tr
 | Question | Answer |
 | -------- | ------ |
 | What is this? | Agent-native task management: FastAPI + SQLite API, Vite/React/TS SPA; humans + agents share one ledger via API tokens + RBAC |
-| Services | `services/api` (FastAPI), `services/web` (SPA + nginx), `services/mcp` (stdio MCP over REST) |
+| Services | `services/api` (FastAPI + hosted MCP `/mcp`), `services/web` (SPA + nginx), `services/mcp_stdio` (optional stdio MCP) |
 | API entry | `services/api` — `uv run waymark` / image entrypoint runs Alembic then uvicorn |
 | Migrations | `cd services/api && uv run alembic upgrade head` |
-| SPA | `services/web` — Vite React TS PWA (`vite-plugin-pwa`); Compose nginx proxies `/api` → `api:8000` |
+| SPA | `services/web` — Vite React TS PWA (`vite-plugin-pwa`); Compose nginx proxies `/api` and `/mcp` → `api:8000` |
 | Compose | Root [`compose.yml`](compose.yml) for local multi-service run |
 | CI hub | Shared reusable workflows pinned `@latest` |
 | Thin orchestrator | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
@@ -70,7 +70,7 @@ Create file artifacts via JSON with `content_base64`. Content streams through `G
 - **Authn:** `AuthnMiddleware` resolves session cookie or `Authorization: Bearer` into `request.state.principal`
 - **Authz:** route `Depends(require("tasks:write"))` (etc.) checks RBAC for that principal
 - **Agent writes:** Bearer API tokens must hold an active claim/lease on a task to mutate it (`claim` → work → `heartbeat` → `release`). Enforced centrally in `TaskAccessService` via `TaskClaimService.require_agent_lease` (409 if missing). Session users are exempt and may write while an agent holds a lease. Create-task and reads do not require a lease; claim/renew/release stay on `tasks:claim`.
-- **MCP (stdio):** [`services/mcp`](services/mcp) wraps the same REST API with `WAYMARK_API_URL` + `WAYMARK_API_TOKEN` — no separate auth path. See that package README for host config.
+- **MCP (hosted):** Streamable HTTP at `/mcp` on the API (nginx proxies it). Connect with URL + `Authorization: Bearer` API token — same RBAC/claim/lease as REST. Optional stdio client: [`services/mcp_stdio`](services/mcp_stdio).
 - **Invites:** after bootstrap, registration is invite-only (`users:admin` mints links). Invites do not grant collaboration; optional `with_collaborator_request` creates a pending collaborator request on register.
 - **Collaborators:** explicit request-by-exact-email + accept (`/api/me/collaborators`). Share/add to a task only with accepted collaborators. Mentions/tags are limited to people already on that task; email is shown only when the viewer is an accepted collaborator of that user. Removing a collaborator does not revoke existing task shares.
 - **Admin access:** `/access` (`users:admin`) lists/creates users, custom roles, and global memberships. System roles are immutable. Last `users:admin` holder and a user’s last global role cannot be removed. Task shares stay on the task.
@@ -125,6 +125,8 @@ Installed PWAs (and supporting browsers) can receive Web Push. Subscriptions liv
 | `VAPID_PUBLIC_KEY` | _(empty)_ | Application server public key (URL-safe base64). Empty → generate once as `vapid.json` beside the SQLite file (or `services/api/data/vapid.json`) for local/dev |
 | `VAPID_PRIVATE_KEY` | _(empty)_ | Matching private key; must be set together with public |
 | `VAPID_SUBJECT` | `mailto:admin@example.com` | VAPID `sub` claim (mailto: or https:) |
+| `PUBLIC_BASE_URL` | `http://127.0.0.1:8000` | Public origin for MCP AuthSettings (`/mcp` resource URL); Compose defaults to `http://127.0.0.1:8088` |
+| `MCP_ENABLED` | `true` | Mount Streamable HTTP MCP at `/mcp` |
 
 Client: Account → enable push (permission + `PushManager.subscribe`) then `POST /api/me/push/subscriptions`. Service worker (`services/web/src/sw.ts`, injectManifest) handles `push` / `notificationclick`. iOS requires Home Screen install.
 

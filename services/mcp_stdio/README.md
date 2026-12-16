@@ -1,6 +1,8 @@
-# Waymark MCP (stdio)
+# Waymark MCP (stdio, optional)
 
-Thin **stdio MCP server** that calls the Waymark REST API with a Bearer API token. Same auth, RBAC, claim/lease, and rate limits as any other agent client — no separate credential type.
+Optional **stdio MCP server** that calls the Waymark REST API with a Bearer API token. Prefer the **API-hosted** MCP at `/mcp` (URL + Bearer) when talking to a running Waymark instance. Use this package when a host can only spawn a local stdio process.
+
+Same auth, RBAC, claim/lease, and rate limits as any other agent client — no separate credential type.
 
 ## Setup
 
@@ -9,11 +11,11 @@ Thin **stdio MCP server** that calls the Waymark REST API with a Bearer API toke
 3. Point an MCP host at this package:
 
 ```bash
-cd services/mcp
+cd services/mcp_stdio
 uv sync --group dev
 export WAYMARK_API_URL=http://127.0.0.1:8000
 export WAYMARK_API_TOKEN=dkt_your_token_here
-uv run waymark-mcp
+uv run waymark-mcp-stdio
 ```
 
 ### Cursor / Claude Desktop (example)
@@ -23,7 +25,7 @@ uv run waymark-mcp
   "mcpServers": {
     "waymark": {
       "command": "uv",
-      "args": ["run", "--directory", "/absolute/path/to/waymark/services/mcp", "waymark-mcp"],
+      "args": ["run", "--directory", "/absolute/path/to/waymark/services/mcp_stdio", "waymark-mcp-stdio"],
       "env": {
         "WAYMARK_API_URL": "http://127.0.0.1:8000",
         "WAYMARK_API_TOKEN": "dkt_…"
@@ -51,12 +53,8 @@ Use dummy tokens in docs/PRs only — never commit live secrets.
 ## Develop
 
 ```bash
-cd services/mcp
+cd services/mcp_stdio
 uv sync --group dev
 uv run ruff check src tests
 uv run pytest
 ```
-
-## Roadmap
-
-Later phases add more REST coverage (links, bulk, watches, …). Optional remote MCP on the API is a separate effort.

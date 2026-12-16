@@ -1,4 +1,4 @@
-"""Console entry: ``waymark-mcp`` (stdio)."""
+"""Console entry: ``waymark-mcp-stdio``."""
 
 from waymark_mcp.config import Settings
 from waymark_mcp.server import WaymarkMcpServer

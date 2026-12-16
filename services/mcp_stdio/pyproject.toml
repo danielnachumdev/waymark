@@ -1,7 +1,7 @@
 [project]
 name = "waymark-mcp"
 version = "0.1.0"
-description = "Stdio MCP server that wraps the Waymark REST API with a Bearer token"
+description = "Optional stdio MCP server that wraps the Waymark REST API with a Bearer token"
 readme = "README.md"
 authors = [
     { name = "danielnachumdev", email = "danielnachumdev@example.com" }
@@ -13,7 +13,7 @@ dependencies = [
 ]
 
 [project.scripts]
-waymark-mcp = "waymark_mcp.main:main"
+waymark-mcp-stdio = "waymark_mcp.main:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

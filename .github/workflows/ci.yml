@@ -34,10 +34,10 @@ jobs:
       pytest-command: "sh -c 'ruff check src tests && pytest'"
 
   python-mcp:
-    name: Python MCP
+    name: Python MCP stdio
     uses: danielnachumdev/actions/.github/workflows/python.yml@latest
     with:
-      working-directory: services/mcp
+      working-directory: services/mcp_stdio
       python-versions: '["3.12","3.13"]'
       sync-args: "--group dev"
       pytest-command: "sh -c 'ruff check src tests && pytest'"
