@@ -8,7 +8,13 @@ viewer/editor shares, and owner-scoped token/webhook management.
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from tests.helpers import bearer, bootstrap_owner, internal_task_id, link_as_collaborator, mint_api_token
+from tests.helpers import (
+    bearer,
+    bootstrap_owner,
+    internal_task_id,
+    link_as_collaborator,
+    mint_api_token,
+)
 from waymark.db import database
 from waymark.main import create_app
 from waymark.models import Membership, Notification, Role, User
