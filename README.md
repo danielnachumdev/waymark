@@ -24,11 +24,11 @@ You get:
 ```text
 Human  →  Web UI  ─┐
                    ├─→  Waymark (tasks, events, artifacts, shares)
-Agent  →  API token─┘
+Agent  →  API token / MCP (stdio) ─┘
 ```
 
 - **Humans** run the board: prioritize, share, review outcomes, invite teammates.
-- **Agents** claim work, push status / outcomes / artifacts, and move on — without owning the database.
+- **Agents** claim work, push status / outcomes / artifacts, and move on — without owning the database. Use a **Bearer API token** directly, or the **stdio MCP** wrapper in [`services/mcp`](services/mcp) (same token).
 - **External assistants** (chat, WhatsApp, custom runners) stay replaceable; Waymark does not embed a model.
 
 ## What’s in
@@ -52,7 +52,7 @@ docker compose up --build
 # API → http://127.0.0.1:8000/api/health
 ```
 
-Bootstrap the first owner in the UI, mint an API token, then point an agent at the same tasks.
+Bootstrap the first owner in the UI, mint an API token, then point an agent at the same tasks (REST or [`services/mcp`](services/mcp) stdio MCP).
 
 **Images:** `ghcr.io/danielnachumdev/waymark-api:latest` and `waymark-web:latest`  
 **Production manifests:** [`waymark-deploy`](https://github.com/danielnachumdev/waymark-deploy)
@@ -65,7 +65,7 @@ Local API/UI without Docker, migrations, artifact backends, and contributor conv
 | ----- | ------ |
 | API | FastAPI + SQLAlchemy + Alembic + SQLite |
 | UI | Vite + React + TypeScript |
-| Auth | Session cookie (humans) + Bearer API tokens (agents), RBAC |
+| Auth | Session cookie (humans) + Bearer API tokens (agents), RBAC; optional stdio MCP |
 | Ship | Compose locally; GHCR images + semver releases on `main` |
 
 ## Status

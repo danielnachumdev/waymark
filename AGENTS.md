@@ -11,7 +11,7 @@ Product pitch for humans: [`README.md`](README.md). Keep marketing and “why tr
 | Question | Answer |
 | -------- | ------ |
 | What is this? | Agent-native task management: FastAPI + SQLite API, Vite/React/TS SPA; humans + agents share one ledger via API tokens + RBAC |
-| Services | `services/api` (FastAPI), `services/web` (SPA + nginx) |
+| Services | `services/api` (FastAPI), `services/web` (SPA + nginx), `services/mcp` (stdio MCP over REST) |
 | API entry | `services/api` — `uv run waymark` / image entrypoint runs Alembic then uvicorn |
 | Migrations | `cd services/api && uv run alembic upgrade head` |
 | SPA | `services/web` — Vite React TS PWA (`vite-plugin-pwa`); Compose nginx proxies `/api` → `api:8000` |
@@ -70,6 +70,7 @@ Create file artifacts via JSON with `content_base64`. Content streams through `G
 - **Authn:** `AuthnMiddleware` resolves session cookie or `Authorization: Bearer` into `request.state.principal`
 - **Authz:** route `Depends(require("tasks:write"))` (etc.) checks RBAC for that principal
 - **Agent writes:** Bearer API tokens must hold an active claim/lease on a task to mutate it (`claim` → work → `heartbeat` → `release`). Enforced centrally in `TaskAccessService` via `TaskClaimService.require_agent_lease` (409 if missing). Session users are exempt and may write while an agent holds a lease. Create-task and reads do not require a lease; claim/renew/release stay on `tasks:claim`.
+- **MCP (stdio):** [`services/mcp`](services/mcp) wraps the same REST API with `WAYMARK_API_URL` + `WAYMARK_API_TOKEN` — no separate auth path. See that package README for host config.
 - **Invites:** after bootstrap, registration is invite-only (`users:admin` mints links). Invites do not grant collaboration; optional `with_collaborator_request` creates a pending collaborator request on register.
 - **Collaborators:** explicit request-by-exact-email + accept (`/api/me/collaborators`). Share/add to a task only with accepted collaborators. Mentions/tags are limited to people already on that task; email is shown only when the viewer is an accepted collaborator of that user. Removing a collaborator does not revoke existing task shares.
 - **Admin access:** `/access` (`users:admin`) lists/creates users, custom roles, and global memberships. System roles are immutable. Last `users:admin` holder and a user’s last global role cannot be removed. Task shares stay on the task.

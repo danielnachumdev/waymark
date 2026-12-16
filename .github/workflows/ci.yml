@@ -33,6 +33,15 @@ jobs:
       # Hub lane has no lint input; run ruff in the same uv env before pytest.
       pytest-command: "sh -c 'ruff check src tests && pytest'"
 
+  python-mcp:
+    name: Python MCP
+    uses: danielnachumdev/actions/.github/workflows/python.yml@latest
+    with:
+      working-directory: services/mcp
+      python-versions: '["3.12","3.13"]'
+      sync-args: "--group dev"
+      pytest-command: "sh -c 'ruff check src tests && pytest'"
+
   node:
     name: Node
     uses: danielnachumdev/actions/.github/workflows/node.yml@latest
@@ -61,7 +70,7 @@ jobs:
   # Aggregate required check "CI" (local job name; soft protection + DAM gate).
   ci:
     name: CI
-    needs: [python, node, github-yaml, rebase-guard]
+    needs: [python, python-mcp, node, github-yaml, rebase-guard]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -69,10 +78,12 @@ jobs:
         run: |
           set -euo pipefail
           echo "python=${{ needs.python.result }}"
+          echo "python-mcp=${{ needs.python-mcp.result }}"
           echo "node=${{ needs.node.result }}"
           echo "github-yaml=${{ needs.github-yaml.result }}"
           echo "rebase-guard=${{ needs.rebase-guard.result }}"
           test "${{ needs.python.result }}" = "success"
+          test "${{ needs.python-mcp.result }}" = "success"
           test "${{ needs.node.result }}" = "success"
           test "${{ needs.github-yaml.result }}" = "success"
           test "${{ needs.rebase-guard.result }}" = "success"

@@ -17,6 +17,20 @@ updates:
       pip-development:
         dependency-type: "development"
 
+  - package-ecosystem: "pip"
+    directory: "/services/mcp"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "noBump"
+    groups:
+      pip-production:
+        dependency-type: "production"
+      pip-development:
+        dependency-type: "development"
+
   - package-ecosystem: "npm"
     directory: "/services/web"
     schedule:
