@@ -31,8 +31,51 @@ gcs = [
 waymark = "waymark.main:main"
 
 [tool.pytest.ini_options]
+# Raft-style layout: tests/unit/<domain>/ + tests/shared/ helpers.
 testpaths = ["tests"]
 pythonpath = ["src", "."]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "-q",
+    "--import-mode=importlib",
+    "-n",
+    "auto",
+    "--strict-markers",
+    "--tb=short",
+    "--color=yes",
+    "--durations=10",
+    "--maxfail=10",
+    "--cov=waymark",
+    "--cov-report=term-missing",
+    "--cov-report=html",
+]
+# Starlette TestClient still types anyio.abc.BlockingPortal; anyio 4.15+
+# deprecates that alias. Keep until the FastAPI/Starlette stack picks up the fix.
+filterwarnings = [
+    "ignore:The anyio.abc.BlockingPortal alias is deprecated.*:DeprecationWarning:starlette\\.testclient",
+    # xdist + sqlite can still race a late GC of sqlite3 connections.
+    "ignore:unclosed database in:ResourceWarning",
+]
+markers = [
+    "unit: fast mocked unit tests",
+    "integration: API / DB integration tests",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["src/waymark"]
+relative_files = true
+# pytest-cov + xdist manage parallel data files; do not set parallel=true here.
+omit = ["*/alembic/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+]
 
 [tool.ruff]
 line-length = 100
@@ -50,5 +93,6 @@ dev = [
     "httpx2>=2.18.1",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.9.0",
     "ruff>=0.17.6",
 ]

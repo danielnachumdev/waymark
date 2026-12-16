@@ -1,34 +1,41 @@
-from pathlib import Path
+"""Root pytest hooks — fast auth hashing, markers, engine cleanup."""
+
+from __future__ import annotations
 
 import pytest
+from pwdlib import PasswordHash
+from pwdlib.hashers.argon2 import Argon2Hasher
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line("markers", "unit: fast mocked unit tests")
+    config.addinivalue_line("markers", "integration: API / DB integration tests")
 
 
 @pytest.fixture(autouse=True)
-def _isolated_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    db_path = tmp_path / "test.db"
-    artifact_root = tmp_path / "artifacts"
-    vapid_path = tmp_path / "vapid.json"
-    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db_path}")
-    monkeypatch.setenv("ARTIFACT_STORAGE", "local")
-    monkeypatch.setenv("ARTIFACT_LOCAL_ROOT", str(artifact_root))
-    monkeypatch.setenv("VAPID_PUBLIC_KEY", "")
-    monkeypatch.setenv("VAPID_PRIVATE_KEY", "")
-    import waymark.models  # noqa: F401
-    from waymark.config import get_settings
-    from waymark.db import Base, database
-    from waymark.push.vapid_key_store import vapid_key_store
-    from waymark.seed import rbac_seeder
+def _fast_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Use a minimal Argon2 cost so register/login dominate less of wall time."""
+    from waymark.security.password_hasher import password_hasher
 
-    get_settings.cache_clear()
-    vapid_key_store._path_override = vapid_path
-    vapid_key_store._cached = None
-    database.rebind()
-    Base.metadata.create_all(bind=database.engine)
-    session = database.session()
-    try:
-        rbac_seeder.seed(session)
-    finally:
-        session.close()
+    monkeypatch.setattr(
+        password_hasher,
+        "_hasher",
+        PasswordHash((Argon2Hasher(time_cost=1, memory_cost=8, parallelism=1),)),
+    )
+
+
+@pytest.fixture(autouse=True)
+def _dispose_db_engine() -> None:
+    """Drop SQLite connections after each test (avoids ResourceWarning leaks)."""
     yield
+    import gc
+
+    from waymark.config import get_settings
+    from waymark.db import database
+    from waymark.push.vapid_key_store import vapid_key_store
+
+    if getattr(database, "engine", None) is not None:
+        database.engine.dispose()
     vapid_key_store._cached = None
     get_settings.cache_clear()
+    gc.collect()
