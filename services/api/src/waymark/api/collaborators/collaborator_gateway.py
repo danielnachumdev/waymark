@@ -1,49 +1,92 @@
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from waymark.models import ContactNickname, Membership, RegistrationInvite, Task, User
+from waymark.models import ContactNickname, User
+from waymark.models.collaborator_request import (
+    STATUS_ACCEPTED,
+    STATUS_PENDING,
+    CollaboratorRequest,
+)
 
 
-class ContactGateway:
-    """Raw queries for the caller's implicit contacts graph and nicknames."""
+class CollaboratorGateway:
+    """Raw queries for collaborator requests and nicknames."""
 
     def __init__(self, db: Session) -> None:
         self._db = db
 
-    def collaborator_user_ids(self, user_id: int) -> set[int]:
-        collab_task_ids = self._collaborative_task_ids(user_id)
-        if not collab_task_ids:
-            return set()
-        owners = set(
-            self._db.scalars(
-                select(Task.owner_user_id).where(
-                    Task.id.in_(collab_task_ids),
-                    Task.owner_user_id != user_id,
-                )
-            ).all()
-        )
-        members = set(
-            self._db.scalars(
-                select(Membership.user_id).where(
-                    Membership.scope_type == "task",
-                    Membership.scope_task_id.in_(collab_task_ids),
-                    Membership.user_id != user_id,
-                )
-            ).all()
-        )
-        return owners | members
+    def get_user(self, user_id: int) -> User | None:
+        return self._db.get(User, user_id)
 
-    def invitee_user_ids(self, user_id: int) -> set[int]:
-        return {
-            uid
-            for uid in self._db.scalars(
-                select(RegistrationInvite.consumed_by_user_id).where(
-                    RegistrationInvite.created_by_user_id == user_id,
-                    RegistrationInvite.consumed_by_user_id.is_not(None),
+    def user_by_email(self, email: str) -> User | None:
+        return self._db.scalar(
+            select(User).where(User.email == email.strip().lower())
+        )
+
+    def accepted_partner_ids(self, user_id: int) -> set[int]:
+        rows = self._db.scalars(
+            select(CollaboratorRequest).where(
+                CollaboratorRequest.status == STATUS_ACCEPTED,
+                or_(
+                    CollaboratorRequest.requester_user_id == user_id,
+                    CollaboratorRequest.addressee_user_id == user_id,
+                ),
+            )
+        ).all()
+        partners: set[int] = set()
+        for row in rows:
+            other = (
+                row.addressee_user_id
+                if row.requester_user_id == user_id
+                else row.requester_user_id
+            )
+            partners.add(other)
+        return partners
+
+    def edge_between(
+        self, user_a: int, user_b: int
+    ) -> CollaboratorRequest | None:
+        return self._db.scalar(
+            select(CollaboratorRequest).where(
+                or_(
+                    (
+                        CollaboratorRequest.requester_user_id == user_a
+                    )
+                    & (CollaboratorRequest.addressee_user_id == user_b),
+                    (
+                        CollaboratorRequest.requester_user_id == user_b
+                    )
+                    & (CollaboratorRequest.addressee_user_id == user_a),
                 )
+            )
+        )
+
+    def pending_for_user(self, user_id: int) -> list[CollaboratorRequest]:
+        return list(
+            self._db.scalars(
+                select(CollaboratorRequest)
+                .where(
+                    CollaboratorRequest.status == STATUS_PENDING,
+                    or_(
+                        CollaboratorRequest.requester_user_id == user_id,
+                        CollaboratorRequest.addressee_user_id == user_id,
+                    ),
+                )
+                .order_by(CollaboratorRequest.id.asc())
             ).all()
-            if uid is not None
-        }
+        )
+
+    def get_request(self, request_id: int) -> CollaboratorRequest | None:
+        return self._db.get(CollaboratorRequest, request_id)
+
+    def add_request(self, row: CollaboratorRequest) -> CollaboratorRequest:
+        self._db.add(row)
+        self._db.flush()
+        return row
+
+    def delete_request(self, row: CollaboratorRequest) -> None:
+        self._db.delete(row)
+        self._db.flush()
 
     def users_by_ids(
         self, user_ids: set[int], *, query: str | None
@@ -137,27 +180,14 @@ class ContactGateway:
         self._db.refresh(row)
         return row
 
-    def delete_nickname(self, viewer_user_id: int, contact_user_id: int) -> None:
+    def delete_nickname(
+        self, viewer_user_id: int, contact_user_id: int, *, commit: bool = True
+    ) -> None:
         row = self.get_nickname_edge(viewer_user_id, contact_user_id)
         if row is None:
             return
         self._db.delete(row)
-        self._db.commit()
-
-    def get_user(self, user_id: int) -> User | None:
-        return self._db.get(User, user_id)
-
-    def _collaborative_task_ids(self, user_id: int) -> set[int]:
-        owned = set(
-            self._db.scalars(select(Task.id).where(Task.owner_user_id == user_id)).all()
-        )
-        shared = set(
-            self._db.scalars(
-                select(Membership.scope_task_id).where(
-                    Membership.user_id == user_id,
-                    Membership.scope_type == "task",
-                    Membership.scope_task_id.is_not(None),
-                )
-            ).all()
-        )
-        return owned | {tid for tid in shared if tid is not None}
+        if commit:
+            self._db.commit()
+        else:
+            self._db.flush()

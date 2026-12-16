@@ -22,6 +22,7 @@ export function InvitesSection({ canMint = false }: Props) {
   const toast = useToast()
   const [invites, setInvites] = useState<RegistrationInvite[] | null>(null)
   const [email, setEmail] = useState('')
+  const [withCollaboratorRequest, setWithCollaboratorRequest] = useState(false)
   const [createdPath, setCreatedPath] = useState<string | null>(null)
   const { busy, error, setError, run } = useAction()
 
@@ -44,8 +45,10 @@ export function InvitesSection({ canMint = false }: Props) {
     void run(async () => {
       const created = await api.createInvite({
         email: email.trim() ? email.trim() : null,
+        with_collaborator_request: withCollaboratorRequest,
       })
       setEmail('')
+      setWithCollaboratorRequest(false)
       setCreatedPath(created.register_path)
       await load()
     }, t('invites.createFailed'))
@@ -96,6 +99,15 @@ export function InvitesSection({ canMint = false }: Props) {
               maxLength={320}
               disabled={busy}
             />
+          </label>
+          <label className="field checkbox-field">
+            <input
+              type="checkbox"
+              checked={withCollaboratorRequest}
+              onChange={(e) => setWithCollaboratorRequest(e.target.checked)}
+              disabled={busy}
+            />
+            <span>{t('invites.withCollaboratorRequest')}</span>
           </label>
           <button type="submit" className="btn primary" disabled={busy}>
             <Icon name="plus" />

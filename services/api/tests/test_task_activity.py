@@ -156,7 +156,7 @@ def test_share_activity_enriches_display_name() -> None:
     assert share.status_code == 201
 
     nickname = client.patch(
-        f"/api/me/contacts/{sharee['id']}",
+        f"/api/me/collaborators/{sharee['id']}",
         json={"nickname": "Al"},
     )
     assert nickname.status_code == 200, nickname.text

@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from tests.helpers import link_as_contact
+from tests.helpers import link_as_collaborator
 from waymark.db import database
 from waymark.main import create_app
 from waymark.models import User
@@ -48,8 +48,8 @@ def test_commentor_can_comment_viewer_cannot() -> None:
     task_id = client.post("/api/tasks", json={"title": "Shared notes"}).json()["id"]
     alex = _create_user("alex@example.com", "Alex", "password123")
     blair = _create_user("blair@example.com", "Blair", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
-    link_as_contact(owner_user_id=owner["id"], contact=blair)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=blair)
 
     assert (
         client.post(
@@ -96,7 +96,7 @@ def test_editor_can_comment_and_author_edit_delete() -> None:
     owner = _bootstrap(client)
     task_id = client.post("/api/tasks", json={"title": "Edit thread"}).json()["id"]
     alex = _create_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     client.post(
         f"/api/tasks/{task_id}/shares",
         json={"email": "alex@example.com", "role": "editor"},
@@ -142,7 +142,7 @@ def test_comment_ref_validation_and_mentions() -> None:
     task_id = client.post("/api/tasks", json={"title": "Refs"}).json()["id"]
     other_id = client.post("/api/tasks", json={"title": "Other"}).json()["id"]
     alex = _create_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     client.post(
         f"/api/tasks/{task_id}/shares",
         json={"email": "alex@example.com", "role": "viewer"},
@@ -196,7 +196,7 @@ def test_shared_viewer_sees_private_task_ref_chip() -> None:
     shared_id = client.post("/api/tasks", json={"title": "Shared board"}).json()["id"]
     private_id = client.post("/api/tasks", json={"title": "Owner-only secret"}).json()["id"]
     alex = _create_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     assert (
         client.post(
             f"/api/tasks/{shared_id}/shares",
@@ -236,7 +236,7 @@ def test_share_commentor_role_roundtrip() -> None:
     owner = _bootstrap(client)
     task_id = client.post("/api/tasks", json={"title": "Role"}).json()["id"]
     alex = _create_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     share = client.post(
         f"/api/tasks/{task_id}/shares",
         json={"email": "alex@example.com", "role": "commentor"},
@@ -247,21 +247,20 @@ def test_share_commentor_role_roundtrip() -> None:
     assert listed.json()[0]["role"] == "commentor"
 
 
-def test_mention_collaborator_not_on_task_is_allowed() -> None:
+def test_mention_collaborator_not_on_task_is_rejected() -> None:
     client = TestClient(create_app())
     owner = _bootstrap(client)
     task_id = client.post("/api/tasks", json={"title": "Solo board"}).json()["id"]
     alex = _create_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
 
     mentionables = client.get(f"/api/tasks/{task_id}/mentionables")
     assert mentionables.status_code == 200
-    assert any(r["user_id"] == alex.id for r in mentionables.json())
+    assert not any(r["user_id"] == alex.id for r in mentionables.json())
 
     commented = client.post(
         f"/api/tasks/{task_id}/comments",
         json={"body": "FYI @alex@example.com"},
     )
-    assert commented.status_code == 201, commented.text
-    assert alex.id in commented.json()["mentioned_user_ids"]
+    assert commented.status_code == 400, commented.text
     assert client.get(f"/api/tasks/{task_id}/shares").json() == []

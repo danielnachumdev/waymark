@@ -3,7 +3,7 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 
-from tests.helpers import link_as_contact
+from tests.helpers import link_as_collaborator
 from waymark.db import database
 from waymark.main import create_app
 from waymark.models import Membership, Role, Task, User
@@ -100,7 +100,7 @@ def test_sharing_uses_public_id_not_local_number() -> None:
     assert task["number"] == 1
 
     alex = _create_owner_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     share = client.post(
         f"/api/tasks/{public_id}/shares",
         json={"email": "alex@example.com", "role": "viewer"},
@@ -135,7 +135,7 @@ def test_sharee_number_does_not_collide_with_owner_number() -> None:
     public_id = shared["id"]
 
     alex = _create_owner_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     client.post("/api/auth/logout")
     _login(client, "alex@example.com", "password123")
     for title in ("B1", "B2", "B3", "B4"):

@@ -21,6 +21,8 @@
     "mentioned": "Mention",
     "shared": "Shared",
     "invite_accepted": "Invite",
+    "collaborator_requested": "Collaborator request",
+    "collaborator_accepted": "Collaborator accepted",
     "artifact_added": "Artifact",
     "task_updated": "Update",
     "claimed": "Claimed",

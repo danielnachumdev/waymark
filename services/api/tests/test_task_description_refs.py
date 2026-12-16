@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from tests.helpers import link_as_contact
+from tests.helpers import link_as_collaborator
 from waymark.db import database
 from waymark.main import create_app
 from waymark.models import User
@@ -47,22 +47,29 @@ def test_description_refs_resolve_on_create_and_update() -> None:
     owner = _bootstrap(client)
     other_id = client.post("/api/tasks", json={"title": "Other"}).json()["id"]
     alex = _create_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
 
     created = client.post(
         "/api/tasks",
         json={
             "title": "With refs",
-            "description": f"See #{other_id} and @alex@example.com",
+            "description": f"See #{other_id}",
         },
     )
     assert created.status_code == 201, created.text
     body = created.json()
     kinds = {ref["kind"] for ref in body["description_refs"]}
-    assert kinds == {"task", "user"}
+    assert kinds == {"task"}
     assert any(ref.get("task_id") == other_id for ref in body["description_refs"])
 
     task_id = body["id"]
+    assert (
+        client.post(
+            f"/api/tasks/{task_id}/shares",
+            json={"email": "alex@example.com", "role": "commentor"},
+        ).status_code
+        == 201
+    )
     artifact = client.post(
         f"/api/tasks/{task_id}/artifacts",
         json={"kind": "text", "title": "Note", "content_text": "hi"},
@@ -106,7 +113,7 @@ def test_description_private_task_ref_scrubbed_for_sharee() -> None:
     shared_id = client.post("/api/tasks", json={"title": "Shared"}).json()["id"]
     private_id = client.post("/api/tasks", json={"title": "Secret"}).json()["id"]
     alex = _create_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     assert (
         client.post(
             f"/api/tasks/{shared_id}/shares",

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from tests.helpers import bootstrap_owner, link_as_contact
+from tests.helpers import bootstrap_owner, link_as_collaborator
 from waymark.config import get_settings
 from waymark.db import database
 from waymark.main import create_app
@@ -143,7 +143,7 @@ def test_export_allows_shared_viewer_not_stranger() -> None:
 
     client.post("/api/auth/logout")
     _login(client, "ops@example.com", "password1234")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     share = client.post(
         f"/api/tasks/{task_id}/shares",
         json={"email": "alex@example.com", "role": "viewer"},

@@ -1,4 +1,4 @@
-import type { Contact, MentionableUser } from '../api'
+import type { Collaborator, MentionableUser } from '../api'
 
 /** Preferred picker label: nickname (email), else display_name (email), else name/email alone. */
 export function contactPickerLabel(person: {
@@ -28,7 +28,7 @@ export function mentionInsertToken(user: MentionableUser): string {
   return `@${user.handle}`
 }
 
-export function contactFromMentionable(user: MentionableUser): Contact {
+export function contactFromMentionable(user: MentionableUser): Collaborator {
   return {
     id: user.user_id,
     email: user.email,

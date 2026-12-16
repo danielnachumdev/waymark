@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from tests.helpers import bootstrap_owner
+from tests.helpers import bootstrap_owner, db_user_by_id, link_as_collaborator
 from waymark.db import database
 from waymark.main import create_app
 from waymark.models import Membership, RegistrationInvite, Role, User
@@ -98,6 +98,7 @@ def test_register_happy_path_notifies_owner_and_enables_share() -> None:
     )
     assert registered.status_code == 200, registered.text
     assert registered.json()["email"] == "invitee@example.com"
+    invitee_id = registered.json()["id"]
 
     me = client.get("/api/auth/me")
     assert me.status_code == 200
@@ -121,6 +122,15 @@ def test_register_happy_path_notifies_owner_and_enables_share() -> None:
     assert "invite_accepted" in kinds
 
     task = client.post("/api/tasks", json={"title": "Shared work"}).json()
+    blocked = client.post(
+        f"/api/tasks/{task['id']}/shares",
+        json={"email": "invitee@example.com", "role": "editor"},
+    )
+    assert blocked.status_code == 403
+
+    link_as_collaborator(
+        owner_user_id=owner["id"], contact=db_user_by_id(invitee_id)
+    )
     shared = client.post(
         f"/api/tasks/{task['id']}/shares",
         json={"email": "invitee@example.com", "role": "editor"},

@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type Contact, type TaskShare } from '../../api'
+import { api, type Collaborator, type TaskShare } from '../../api'
 import { Alert } from '../../components/Feedback'
 import { CollaboratorPicker } from '../../components/CollaboratorPicker'
 import { Icon } from '../../components/Icon'
@@ -30,7 +30,7 @@ export function SharingSection({
   defaultCollapsed,
 }: Props) {
   const { t } = useTranslation(['detail', 'tasks'])
-  const [person, setPerson] = useState<Contact | null>(null)
+  const [person, setPerson] = useState<Collaborator | null>(null)
   const [role, setRole] = useState<ShareRole | ''>('')
   const { busy, error, setError, run } = useAction()
 

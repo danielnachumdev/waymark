@@ -332,6 +332,47 @@ def ensure_artifacts(client: ApiClient, task_id: str, artifacts: list[dict[str, 
         print(f"  + artifact {art['title']}")
 
 
+def ensure_collaborator(owner_client: ApiClient, invitee_email: str) -> None:
+    """Ensure owner ↔ invitee have an accepted collaborator edge (needed to share)."""
+    rows = owner_client.request("GET", "/api/me/collaborators")
+    if any((r.get("email") or "").lower() == invitee_email.lower() for r in rows):
+        return
+    pending = owner_client.request("GET", "/api/me/collaborators/requests")
+    outgoing = [
+        r
+        for r in pending
+        if r.get("direction") == "outgoing"
+        and (r.get("email") or "").lower() == invitee_email.lower()
+    ]
+    if not outgoing:
+        owner_client.request(
+            "POST",
+            "/api/me/collaborators/requests",
+            {"email": invitee_email},
+        )
+        print(f"  + collaborator request → {invitee_email}")
+    invitee_client = ApiClient(API)
+    invitee_client.request(
+        "POST",
+        "/api/auth/login",
+        {"email": invitee_email, "password": INVITEE_PASSWORD},
+    )
+    incoming = invitee_client.request("GET", "/api/me/collaborators/requests")
+    for req in incoming:
+        if req.get("direction") != "incoming":
+            continue
+        invitee_client.request(
+            "POST", f"/api/me/collaborators/requests/{req['id']}/accept"
+        )
+        print(f"  + collaborator accepted by {invitee_email}")
+        break
+    owner_client.request(
+        "POST",
+        "/api/auth/login",
+        {"email": OWNER_EMAIL, "password": OWNER_PASSWORD},
+    )
+
+
 def ensure_share(client: ApiClient, task_id: str, email: str, role: str) -> None:
     shares = client.request("GET", f"/api/tasks/{task_id}/shares")
     if any((s.get("email") or "").lower() == email.lower() for s in shares):
@@ -370,6 +411,7 @@ def main() -> None:
         "/api/auth/login",
         {"email": OWNER_EMAIL, "password": OWNER_PASSWORD},
     )
+    ensure_collaborator(client, INVITEE_EMAIL)
 
     tasks_out: dict[str, str] = {}
     detail_id: str | None = None

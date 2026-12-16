@@ -9,7 +9,7 @@ from waymark.api.admin import (
 from waymark.api.artifacts import artifacts_api
 from waymark.api.auth import auth_api
 from waymark.api.calendar_feeds import me_calendar_feed_api, public_calendar_feed_api
-from waymark.api.contacts import contacts_api
+from waymark.api.collaborators import collaborators_api
 from waymark.api.invites import invites_api
 from waymark.api.me_stats import me_stats_api
 from waymark.api.notifications import notifications_api
@@ -36,7 +36,7 @@ __all__ = [
     "admin_usage_api",
     "artifacts_api",
     "auth_api",
-    "contacts_api",
+    "collaborators_api",
     "invites_api",
     "me_calendar_feed_api",
     "me_stats_api",

@@ -5,11 +5,13 @@ from pydantic import BaseModel, Field
 
 class InviteCreate(BaseModel):
     email: str | None = Field(default=None, min_length=3, max_length=320)
+    with_collaborator_request: bool = False
 
 
 class InviteOut(BaseModel):
     id: int
     email: str | None
+    with_collaborator_request: bool = False
     expires_at: datetime
     consumed_at: datetime | None
     consumed_by_user_id: int | None

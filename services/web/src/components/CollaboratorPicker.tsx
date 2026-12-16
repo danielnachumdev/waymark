@@ -1,13 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type Contact } from '../api'
+import { api, type Collaborator } from '../api'
 import { contactMatchesQuery, contactPickerLabel } from '../lib/contactLabel'
 import { UserBidiText } from './UserBidiText'
 import './CollaboratorPicker.css'
 
 type Props = {
-  value: Contact | null
-  onChange: (contact: Contact | null) => void
+  value: Collaborator | null
+  onChange: (contact: Collaborator | null) => void
   /** Extra client-side filter (e.g. exclude already-shared users). */
   excludeIds?: ReadonlySet<number>
   disabled?: boolean
@@ -28,14 +28,14 @@ export function CollaboratorPicker({
   const rootRef = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
-  const [contacts, setContacts] = useState<Contact[]>([])
+  const [contacts, setContacts] = useState<Collaborator[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
 
   useEffect(() => {
     if (disabled) return
     const handle = window.setTimeout(() => {
       void api
-        .listContacts(query.trim() || undefined)
+        .listCollaborators(query.trim() || undefined)
         .then(setContacts)
         .catch(() => setContacts([]))
     }, 200)
@@ -61,7 +61,7 @@ export function CollaboratorPicker({
     setActiveIndex(0)
   }, [options])
 
-  function select(contact: Contact) {
+  function select(contact: Collaborator) {
     onChange(contact)
     setQuery('')
     setOpen(false)

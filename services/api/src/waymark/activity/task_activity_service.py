@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from waymark.activity.actor_label import actor_label
-from waymark.api.contacts.contact_gateway import ContactGateway
+from waymark.api.collaborators.collaborator_service import CollaboratorService
 from waymark.api.task_comments.task_comment_service import TaskCommentService
 from waymark.api.tasks.task_response_mapper import TaskResponseMapper
 from waymark.auth.principal import Principal
@@ -26,7 +26,7 @@ class TaskActivityService:
         self._access = TaskAccessService(db)
         self._mapper = TaskResponseMapper(db)
         self._comments = TaskCommentService(db)
-        self._contacts = ContactGateway(db)
+        self._collaborators = CollaboratorService(db)
 
     def list_feed(
         self,
@@ -61,7 +61,9 @@ class TaskActivityService:
         users = self._users_for(comments, events)
         tokens = self._tokens_for(events)
         nicknames = (
-            self._contacts.nicknames_for_viewer(viewer_user_id, set(users.keys()))
+            self._collaborators.nicknames_for_viewer(
+                viewer_user_id, set(users.keys())
+            )
             if viewer_user_id is not None
             else {}
         )

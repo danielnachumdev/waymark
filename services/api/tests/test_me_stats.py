@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from tests.helpers import bearer, bootstrap_owner, link_as_contact, mint_api_token
+from tests.helpers import bearer, bootstrap_owner, link_as_collaborator, mint_api_token
 from waymark.db import database
 from waymark.main import create_app
 from waymark.models import Task, TaskEvent, User
@@ -296,7 +296,7 @@ def test_me_stats_shared_vs_owned_completions() -> None:
     _patch_task(owned, completed_at=now - timedelta(hours=4))
 
     alex = _create_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     shared = client.post("/api/tasks", json={"title": "Shared board"}).json()["id"]
     share = client.post(
         f"/api/tasks/{shared}/shares",

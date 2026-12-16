@@ -2,6 +2,7 @@ from waymark.models.api_token import ApiToken
 from waymark.models.api_token_request_log import ApiTokenRequestLog
 from waymark.models.artifact import Artifact
 from waymark.models.calendar_feed import CalendarFeed
+from waymark.models.collaborator_request import CollaboratorRequest
 from waymark.models.comment_artifact import CommentArtifact
 from waymark.models.contact_nickname import ContactNickname
 from waymark.models.membership import Membership
@@ -26,6 +27,7 @@ __all__ = [
     "ApiTokenRequestLog",
     "Artifact",
     "CalendarFeed",
+    "CollaboratorRequest",
     "CommentArtifact",
     "ContactNickname",
     "Membership",

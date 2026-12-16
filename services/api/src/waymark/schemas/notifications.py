@@ -12,6 +12,8 @@ NOTIFICATION_KINDS: tuple[str, ...] = (
     "mentioned",
     "shared",
     "invite_accepted",
+    "collaborator_requested",
+    "collaborator_accepted",
     "artifact_added",
     "task_updated",
     "claimed",
@@ -26,6 +28,8 @@ DEFAULT_NOTIFICATION_KINDS: tuple[str, ...] = (
     "commented",
     "status_changed",
     "invite_accepted",
+    "collaborator_requested",
+    "collaborator_accepted",
     "artifact_added",
     "task_updated",
 )

@@ -6,7 +6,7 @@ from sqlalchemy import select
 from tests.helpers import (
     bearer,
     bootstrap_owner,
-    link_as_contact,
+    link_as_collaborator,
     mint_api_token,
     task_by_public_id,
 )
@@ -67,7 +67,7 @@ def test_sharee_sees_unread_after_owner_session_update() -> None:
     owner = bootstrap_owner(client)
     task_id = client.post("/api/tasks", json={"title": "Shared unread"}).json()["id"]
     alex = _create_user("alex@example.com", "Alex", "password123")
-    link_as_contact(owner_user_id=owner["id"], contact=alex)
+    link_as_collaborator(owner_user_id=owner["id"], contact=alex)
     share = client.post(
         f"/api/tasks/{task_id}/shares",
         json={"email": "alex@example.com", "role": "viewer"},
