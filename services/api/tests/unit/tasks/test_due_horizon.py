@@ -7,8 +7,7 @@ class TestDueHorizon(ApiTestCase):
     def test_patch_next_week_horizon_is_accepted(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Next week chip"}, expect_status=201
         ).json()["id"]
@@ -24,8 +23,7 @@ class TestDueHorizon(ApiTestCase):
     def test_patch_next_month_horizon_is_accepted(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Next month chip"}, expect_status=201
         ).json()["id"]
@@ -41,8 +39,7 @@ class TestDueHorizon(ApiTestCase):
     def test_patch_horizon_chip_persists_due_horizon(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Quarterly wrap"}, expect_status=201
         ).json()["id"]
@@ -64,8 +61,7 @@ class TestDueHorizon(ApiTestCase):
     def test_patch_due_at_alone_defaults_horizon_to_exact(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Exact due"}, expect_status=201
         ).json()["id"]
@@ -77,8 +73,7 @@ class TestDueHorizon(ApiTestCase):
         assert patched.json()["due_horizon"] == "exact"
 
     def test_clear_due_clears_horizon(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         created = self.http.post(
             "/api/tasks",
             json={
@@ -100,8 +95,7 @@ class TestDueHorizon(ApiTestCase):
     def test_create_with_due_at_without_horizon_is_exact(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         created = self.http.post(
             "/api/tasks",
             json={"title": "API due", "due_at": "2026-06-01T12:00:00Z"},
@@ -110,8 +104,7 @@ class TestDueHorizon(ApiTestCase):
         assert created.json()["due_horizon"] == "exact"
 
     def test_rejects_invalid_due_horizon(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Bad horizon"}, expect_status=201
         ).json()["id"]

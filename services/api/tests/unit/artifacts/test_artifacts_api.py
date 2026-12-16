@@ -6,35 +6,12 @@ from waymark.models import Artifact
 
 
 class TestArtifactsApi(ApiTestCase):
-    def _create_task(self) -> str:
-        return self.http.post(
-            "/api/tasks", json={"title": "Demo task", "priority": 2}, expect_status=201
-        ).json()["id"]
 
-    def _user_without_membership(self, email: str, display_name: str, password: str):
-        from waymark.models import User
-        from waymark.security import password_hasher
-
-        db = self.open_db()
-        try:
-            user = User(
-                email=email,
-                display_name=display_name,
-                password_hash=password_hasher.hash(password),
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-            db.expunge(user)
-            return user
-        finally:
-            db.close()
 
     def test_artifact_crud_text_and_file(self, tmp_path: Path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         artifact_root = tmp_path / "artifacts"
-        task_id = self._create_task()
+        task_id = self.create_task()
 
         created = self.http.post(
             f"/api/tasks/{task_id}/artifacts",
@@ -119,9 +96,8 @@ class TestArtifactsApi(ApiTestCase):
         assert len(detail["artifacts"]) == 1
 
     def test_artifact_file_requires_base64(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        task_id = self._create_task()
+        self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
 
         self.http.post(
             f"/api/tasks/{task_id}/artifacts",
@@ -143,7 +119,7 @@ class TestArtifactsApi(ApiTestCase):
             tmp_path, monkeypatch, extra_env={"ARTIFACT_MAX_BYTES": "8"}
         )
         self.bootstrap_owner()
-        task_id = self._create_task()
+        task_id = self.create_task()
 
         over = self.http.post(
             f"/api/tasks/{task_id}/artifacts",
@@ -179,7 +155,7 @@ class TestArtifactsApi(ApiTestCase):
             tmp_path, monkeypatch, extra_env={"ARTIFACT_MAX_BYTES": "16"}
         )
         self.bootstrap_owner()
-        task_id = self._create_task()
+        task_id = self.create_task()
         payload = b"0123456789abcdef"
         artifact_id = self.http.post(
             f"/api/tasks/{task_id}/artifacts",
@@ -201,9 +177,8 @@ class TestArtifactsApi(ApiTestCase):
     def test_image_artifact_content_disposition_inline(
         self, tmp_path: Path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        task_id = self._create_task()
+        self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
 
         png_bytes = base64.b64decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
@@ -244,9 +219,8 @@ class TestArtifactsApi(ApiTestCase):
     def test_image_artifact_inline_by_filename_extension(
         self, tmp_path: Path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        task_id = self._create_task()
+        self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
 
         artifact_id = self.http.post(
             f"/api/tasks/{task_id}/artifacts",
@@ -264,9 +238,8 @@ class TestArtifactsApi(ApiTestCase):
         assert res.headers["content-type"].startswith("image/jpeg")
 
     def test_artifact_link_and_missing(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        task_id = self._create_task()
+        self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
 
         link = self.http.post(
             f"/api/tasks/{task_id}/artifacts",
@@ -290,9 +263,8 @@ class TestArtifactsApi(ApiTestCase):
         self.http.delete(f"/api/tasks/{task_id}/artifacts/99999", expect_status=404)
 
     def test_artifact_location_crud_and_validation(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        task_id = self._create_task()
+        self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
 
         body = self.http.post(
             f"/api/tasks/{task_id}/artifacts",
@@ -358,10 +330,9 @@ class TestArtifactsApi(ApiTestCase):
         )
 
     def test_link_artifact_optional_screenshot(self, tmp_path: Path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         artifact_root = tmp_path / "artifacts"
-        task_id = self._create_task()
+        task_id = self.create_task()
 
         png_bytes = base64.b64decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
@@ -436,9 +407,8 @@ class TestArtifactsApi(ApiTestCase):
         assert reattach["byte_size"] == len(png_bytes)
 
     def test_link_screenshot_rejects_non_image(self, tmp_path: Path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        task_id = self._create_task()
+        self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
 
         self.http.post(
             f"/api/tasks/{task_id}/artifacts",
@@ -482,9 +452,8 @@ class TestArtifactsApi(ApiTestCase):
     def test_list_accessible_artifacts_includes_owned_and_shared(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
-        owned_task = self._create_task()
+        owner = self.boot_owner(tmp_path, monkeypatch)
+        owned_task = self.create_task()
         self.http.post(
             f"/api/tasks/{owned_task}/artifacts",
             json={"kind": "text", "title": "Owner note", "content_text": "mine"},
@@ -541,9 +510,8 @@ class TestArtifactsApi(ApiTestCase):
     def test_shared_viewer_can_read_but_not_mutate_artifacts(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
-        task_id = self._create_task()
+        owner = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         artifact_id = self.http.post(
             f"/api/tasks/{task_id}/artifacts",
             json={"kind": "text", "title": "Ops note", "content_text": "hello"},
@@ -554,7 +522,7 @@ class TestArtifactsApi(ApiTestCase):
             is True
         )
 
-        alex = self._user_without_membership("alex@example.com", "Alex", "password1234")
+        alex = self.create_bare_user(email="alex@example.com", display_name="Alex", password="password1234")
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
         self.http.post(
             f"/api/tasks/{task_id}/shares",
@@ -579,16 +547,15 @@ class TestArtifactsApi(ApiTestCase):
     def test_shared_editor_cannot_mutate_others_artifact(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
-        task_id = self._create_task()
+        owner = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         artifact_id = self.http.post(
             f"/api/tasks/{task_id}/artifacts",
             json={"kind": "text", "title": "Ops note", "content_text": "hello"},
             expect_status=201,
         ).json()["id"]
 
-        alex = self._user_without_membership("alex@example.com", "Alex", "password1234")
+        alex = self.create_bare_user(email="alex@example.com", display_name="Alex", password="password1234")
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
         self.http.post(
             f"/api/tasks/{task_id}/shares",
@@ -624,9 +591,8 @@ class TestArtifactsApi(ApiTestCase):
     def test_list_accessible_artifacts_paginates_with_has_more(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        task_id = self._create_task()
+        self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         for i in range(5):
             self.http.post(
                 f"/api/tasks/{task_id}/artifacts",
@@ -658,8 +624,7 @@ class TestArtifactsApi(ApiTestCase):
     def test_list_accessible_artifacts_filters_and_sorts_server_side(
         self, tmp_path: Path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         a_id = self.http.post(
             "/api/tasks", json={"title": "Alpha board", "priority": 2}, expect_status=201
         ).json()["id"]
@@ -730,9 +695,8 @@ class TestArtifactsApi(ApiTestCase):
         self, tmp_path: Path, monkeypatch
     ) -> None:
         """Rows stuck at byte_size=0 (pre-column default) heal on list/get/detail."""
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        task_id = self._create_task()
+        self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         payload = b"legacy-pdf-bytes"
         artifact_id = self.http.post(
             f"/api/tasks/{task_id}/artifacts",

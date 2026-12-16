@@ -10,28 +10,36 @@ from sqlalchemy import select
 from tests.shared.http import HttpClient
 from tests.unit.base.collaborator_linker import CollaboratorLinker
 from tests.unit.base.invite_creator import InviteCreator
+from tests.unit.base.password_hash_cache import PasswordHashCache
 from tests.unit.base.schema_sqlite_template import SchemaSqliteTemplate
 from tests.unit.base.session_login import SessionLogin
+from tests.unit.base.user_seeder import SeededUser, UserSeeder
 from waymark.db import database
 from waymark.main import create_app
-from waymark.models import ApiToken, Membership, Role, Task, User
-from waymark.security import api_token_hasher, password_hasher
+from waymark.models import ApiToken, Role, Task, User
+from waymark.security import api_token_hasher
 
 
 class ApiTestCase:
     """Pytest base: schema-template SQLite boot, auth helpers, HttpClient.
 
-    Prefer ``self.http.get/post/...(expect_status=…)`` after any boot helper.
-    For a second session cookie jar use ``self.http_for(other_client)``.
+    Prefer declarative boots (`boot_owner`, `seed_collaborator`, `create_task`)
+    and ``self.http.get/post/...(expect_status=…)``. Second cookie jar:
+    ``self.http_for(self.fresh_client())``.
     """
 
     default_password = "password1234"
     default_email = "ops@example.com"
     default_display_name = "Ops"
     member_password = "SecurePass12"
+    peer_password = "password123"
 
     client: TestClient
     http: HttpClient
+    owner: dict
+
+    _hashes = PasswordHashCache()
+    _users = UserSeeder(hashes=_hashes)
 
     def boot_client(
         self,
@@ -49,6 +57,26 @@ class ApiTestCase:
         SchemaSqliteTemplate().materialize(db_path)
         self._rebind_database()
         return self._attach_client(TestClient(create_app()))
+
+    def boot_owner(
+        self,
+        tmp_path: Path,
+        monkeypatch: Any,
+        *,
+        email: str | None = None,
+        display_name: str | None = None,
+        password: str | None = None,
+        token_pepper: str = "test-pepper",
+        extra_env: dict[str, str] | None = None,
+    ) -> dict:
+        """Boot schema + bootstrap owner; sets ``self.owner`` and leaves owner logged in."""
+        self.boot_client(
+            tmp_path, monkeypatch, token_pepper=token_pepper, extra_env=extra_env
+        )
+        self.owner = self.bootstrap_owner(
+            email=email, display_name=display_name, password=password
+        )
+        return self.owner
 
     def fresh_client(self) -> TestClient:
         """Another cookie jar against the already-bound DB (does not replace ``self.http``)."""
@@ -71,6 +99,14 @@ class ApiTestCase:
             password=password or self.default_password,
         )
 
+    def login_as(self, email: str, *, password: str | None = None) -> None:
+        """Logout current jar and login as ``email``."""
+        self.logout()
+        self.login(email=email, password=password)
+
+    def login_as_owner(self) -> None:
+        self.login_as(self.default_email, password=self.default_password)
+
     def logout(self, client: TestClient | None = None) -> None:
         target = client or self.client
         self.http_for(target).post("/api/auth/logout", expect_status=204)
@@ -85,7 +121,7 @@ class ApiTestCase:
         password: str | None = None,
     ) -> dict:
         http = self._as_http(client)
-        return http.post(
+        owner = http.post(
             "/api/auth/bootstrap",
             json={
                 "email": email or self.default_email,
@@ -93,6 +129,60 @@ class ApiTestCase:
                 "password": password or self.default_password,
             },
         ).json()
+        self.owner = owner
+        return owner
+
+    def create_task(
+        self,
+        title: str = "Demo task",
+        *,
+        priority: int = 2,
+        expect_status: int = 201,
+        **fields: Any,
+    ) -> str:
+        """POST /api/tasks; return public task id."""
+        payload = {"title": title, "priority": priority, **fields}
+        return self.http.post(
+            "/api/tasks", json=payload, expect_status=expect_status
+        ).json()["id"]
+
+    def share_task(
+        self,
+        task_id: str,
+        *,
+        email: str,
+        role: str = "viewer",
+        expect_status: int = 201,
+    ) -> dict:
+        return self.http.post(
+            f"/api/tasks/{task_id}/shares",
+            json={"email": email, "role": role},
+            expect_status=expect_status,
+        ).json()
+
+    def prepare_shared_task(
+        self,
+        tmp_path: Path,
+        monkeypatch: Any,
+        *,
+        title: str = "Shared board",
+        peer_email: str = "alex@example.com",
+        peer_name: str = "Alex",
+        peer_password: str | None = None,
+        role: str = "viewer",
+    ) -> tuple[dict, SeededUser, str, dict]:
+        """Boot owner, create task, seed collaborator, share — returns owner, peer, task_id, share."""
+        owner = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task(title)
+        password = peer_password or self.default_password
+        peer = self.seed_collaborator(
+            email=peer_email,
+            display_name=peer_name,
+            password=password,
+            owner_user_id=owner["id"],
+        )
+        share = self.share_task(task_id, email=peer_email, role=role)
+        return owner, peer, task_id, share
 
     def create_invite(
         self,
@@ -118,7 +208,7 @@ class ApiTestCase:
         owner_password: str | None = None,
         with_collaborator_request: bool = False,
     ) -> dict:
-        """Invite + register a user; leave owner logged in. No collaborator edge unless flagged."""
+        """Invite + register via HTTP (tests invite flow). Prefer ``seed_collaborator`` otherwise."""
         http = self._as_http(client)
         raw = http.raw
         invite = InviteCreator().create(
@@ -155,7 +245,7 @@ class ApiTestCase:
         owner_email: str | None = None,
         owner_password: str | None = None,
     ) -> dict:
-        """Invite + register and create an accepted collaborator edge with the owner."""
+        """HTTP invite path + collaborator edge. Prefer ``seed_collaborator`` for speed."""
         http = self._as_http(client)
         user = self.invite_and_register(
             http,
@@ -169,6 +259,55 @@ class ApiTestCase:
         other = self.db_user_by_id(user["id"])
         self.link_as_collaborator(owner_user_id=owner["id"], contact=other)
         return user
+
+    def seed_collaborator(
+        self,
+        *,
+        email: str,
+        display_name: str,
+        password: str | None = None,
+        owner_user_id: int | None = None,
+    ) -> SeededUser:
+        """DB-seed member + accepted collaborator edge (fast path for share/mention setups)."""
+        owner_id = owner_user_id
+        if owner_id is None and getattr(self, "owner", None):
+            owner_id = self.owner["id"]
+        if owner_id is None:
+            owner_id = self.http.get("/api/auth/me").json()["id"]
+        return self._users.collaborator(
+            owner_user_id=owner_id,
+            email=email,
+            display_name=display_name,
+            password=password or self.member_password,
+        )
+
+    def create_bare_user(
+        self,
+        *,
+        email: str,
+        display_name: str,
+        password: str | None = None,
+    ) -> User:
+        return self._users.bare(
+            email=email,
+            display_name=display_name,
+            password=password or self.peer_password,
+        )
+
+    def create_member(
+        self,
+        *,
+        email: str = "alex@example.com",
+        display_name: str = "Alex",
+        password: str | None = None,
+        role_name: str = "member",
+    ) -> User:
+        return self._users.member(
+            email=email,
+            display_name=display_name,
+            password=password or self.member_password,
+            role_name=role_name,
+        )
 
     def link_as_collaborator(self, *, owner_user_id: int, contact: User) -> None:
         CollaboratorLinker().link(owner_user_id=owner_user_id, contact=contact)
@@ -196,39 +335,6 @@ class ApiTestCase:
     @staticmethod
     def bearer(raw_token: str) -> dict[str, str]:
         return {"Authorization": f"Bearer {raw_token}"}
-
-    def create_member(
-        self,
-        *,
-        email: str = "alex@example.com",
-        display_name: str = "Alex",
-        password: str | None = None,
-    ) -> User:
-        db = database.SessionLocal()
-        try:
-            role = db.scalar(select(Role).where(Role.name == "member"))
-            assert role is not None
-            user = User(
-                email=email,
-                display_name=display_name,
-                password_hash=password_hasher.hash(password or self.member_password),
-            )
-            db.add(user)
-            db.flush()
-            db.add(
-                Membership(
-                    user_id=user.id,
-                    role_id=role.id,
-                    scope_type="global",
-                    scope_task_id=None,
-                )
-            )
-            db.commit()
-            db.refresh(user)
-            db.expunge(user)
-            return user
-        finally:
-            db.close()
 
     @staticmethod
     def db_user_by_id(user_id: int) -> User:

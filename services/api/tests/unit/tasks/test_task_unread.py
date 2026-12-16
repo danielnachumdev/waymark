@@ -3,33 +3,14 @@
 from sqlalchemy import select
 
 from tests.unit.base import ApiTestCase
-from waymark.models import Task, User
-from waymark.security import password_hasher
+from waymark.models import Task
 
 
 class TestTaskUnread(ApiTestCase):
-    def _bare_user(
-        self, *, email: str, display_name: str, password: str
-    ) -> User:
-        db = self.open_db()
-        try:
-            user = User(
-                email=email,
-                display_name=display_name,
-                password_hash=password_hasher.hash(password),
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-            db.expunge(user)
-            return user
-        finally:
-            db.close()
     def test_session_owner_update_does_not_unread_for_self(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         task = self.http.post(
             "/api/tasks", json={"title": "Ledger sync", "priority": 2}, expect_status=201
@@ -52,12 +33,11 @@ class TestTaskUnread(ApiTestCase):
     def test_sharee_sees_unread_after_owner_session_update(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Shared unread"}, expect_status=201
         ).json()["id"]
-        alex = self._bare_user(
+        alex = self.create_bare_user(
             email="alex@example.com", display_name="Alex", password="password123"
         )
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
@@ -88,8 +68,7 @@ class TestTaskUnread(ApiTestCase):
     def test_api_token_update_marks_unread_for_token_owner(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
+        user = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Agent work"}, expect_status=201
         ).json()["id"]
@@ -121,8 +100,7 @@ class TestTaskUnread(ApiTestCase):
     def test_status_and_comment_set_shared_bit_but_skip_session_actor(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Status work"}, expect_status=201
         ).json()["id"]
@@ -146,8 +124,7 @@ class TestTaskUnread(ApiTestCase):
     def test_artifact_add_sets_shared_bit_but_skips_session_actor(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "With artifact"}, expect_status=201
         ).json()["id"]
@@ -163,8 +140,7 @@ class TestTaskUnread(ApiTestCase):
     def test_mark_read_on_view_endpoint_is_idempotent(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
+        user = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Read me"}, expect_status=201
         ).json()["id"]
@@ -195,8 +171,7 @@ class TestTaskUnread(ApiTestCase):
     def test_manual_mark_unread_is_visible_to_actor(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Toggle"}, expect_status=201
         ).json()["id"]
@@ -221,8 +196,7 @@ class TestTaskUnread(ApiTestCase):
         """Direct ORM/mapper check when sharing setup is not needed."""
         from waymark.api.tasks.task_response_mapper import TaskResponseMapper
 
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Mapper"}, expect_status=201
         ).json()["id"]

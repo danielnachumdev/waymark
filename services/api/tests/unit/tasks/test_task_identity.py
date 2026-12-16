@@ -46,8 +46,7 @@ class TestTaskIdentity(ApiTestCase):
     def test_two_owners_share_same_local_number_with_distinct_public_ids(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         a1 = self.http.post(
             "/api/tasks", json={"title": "A1"}, expect_status=201
@@ -77,8 +76,7 @@ class TestTaskIdentity(ApiTestCase):
     def test_sharing_uses_public_id_not_local_number(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task = self.http.post(
             "/api/tasks", json={"title": "Shared"}, expect_status=201
         ).json()
@@ -110,8 +108,7 @@ class TestTaskIdentity(ApiTestCase):
         self, tmp_path, monkeypatch
     ) -> None:
         """Owner #N and sharee's personal # for the same task are independent."""
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
 
         for title in ("A1", "A2", "A3", "A4"):
             self.http.post("/api/tasks", json={"title": title}, expect_status=201)
@@ -159,8 +156,7 @@ class TestTaskIdentity(ApiTestCase):
     def test_unknown_public_id_is_404_not_enumerable(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         self.http.get("/api/tasks/000000000000", expect_status=404)
 
     def test_migration_backfills_public_id_and_owner_numbers(

@@ -1,38 +1,18 @@
 from tests.unit.base import ApiTestCase
-from waymark.models import User
-from waymark.security import password_hasher
 
 
 class TestTaskComments(ApiTestCase):
-    def _bare_user(
-        self, *, email: str, display_name: str, password: str
-    ) -> User:
-        db = self.open_db()
-        try:
-            user = User(
-                email=email,
-                display_name=display_name,
-                password_hash=password_hasher.hash(password),
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-            db.expunge(user)
-            return user
-        finally:
-            db.close()
     def test_commentor_can_comment_viewer_cannot(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Shared notes"}, expect_status=201
         ).json()["id"]
-        alex = self._bare_user(
+        alex = self.create_bare_user(
             email="alex@example.com", display_name="Alex", password="password123"
         )
-        blair = self._bare_user(
+        blair = self.create_bare_user(
             email="blair@example.com", display_name="Blair", password="password123"
         )
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
@@ -74,12 +54,11 @@ class TestTaskComments(ApiTestCase):
     def test_editor_can_comment_and_author_edit_delete(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Edit thread"}, expect_status=201
         ).json()["id"]
-        alex = self._bare_user(
+        alex = self.create_bare_user(
             email="alex@example.com", display_name="Alex", password="password123"
         )
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
@@ -124,15 +103,14 @@ class TestTaskComments(ApiTestCase):
     def test_comment_ref_validation_and_mentions(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Refs"}, expect_status=201
         ).json()["id"]
         other_id = self.http.post(
             "/api/tasks", json={"title": "Other"}, expect_status=201
         ).json()["id"]
-        alex = self._bare_user(
+        alex = self.create_bare_user(
             email="alex@example.com", display_name="Alex", password="password123"
         )
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
@@ -183,15 +161,14 @@ class TestTaskComments(ApiTestCase):
         self, tmp_path, monkeypatch
     ) -> None:
         """Author can mention a private task; sharee gets scrubbed accessible=false."""
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         shared_id = self.http.post(
             "/api/tasks", json={"title": "Shared board"}, expect_status=201
         ).json()["id"]
         private_id = self.http.post(
             "/api/tasks", json={"title": "Owner-only secret"}, expect_status=201
         ).json()["id"]
-        alex = self._bare_user(
+        alex = self.create_bare_user(
             email="alex@example.com", display_name="Alex", password="password123"
         )
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
@@ -225,12 +202,11 @@ class TestTaskComments(ApiTestCase):
         assert "number" not in sharee_refs[0]
 
     def test_share_commentor_role_roundtrip(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Role"}, expect_status=201
         ).json()["id"]
-        alex = self._bare_user(
+        alex = self.create_bare_user(
             email="alex@example.com", display_name="Alex", password="password123"
         )
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
@@ -245,12 +221,11 @@ class TestTaskComments(ApiTestCase):
     def test_mention_collaborator_not_on_task_is_rejected(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Solo board"}, expect_status=201
         ).json()["id"]
-        alex = self._bare_user(
+        alex = self.create_bare_user(
             email="alex@example.com", display_name="Alex", password="password123"
         )
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)

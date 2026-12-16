@@ -4,10 +4,6 @@ from tests.unit.base import ApiTestCase
 
 
 class TestAdminStorage(ApiTestCase):
-    def _create_task(self, title: str = "Demo task") -> str:
-        return self.http.post(
-            "/api/tasks", json={"title": title, "priority": 2}, expect_status=201
-        ).json()["id"]
 
     def test_admin_storage_requires_auth_and_users_admin(
         self, tmp_path, monkeypatch
@@ -24,10 +20,9 @@ class TestAdminStorage(ApiTestCase):
     def test_admin_storage_totals_and_uploader_breakdown(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        task_a = self._create_task("Alpha docs")
-        task_b = self._create_task("Beta dump")
+        self.boot_owner(tmp_path, monkeypatch)
+        task_a = self.create_task("Alpha docs")
+        task_b = self.create_task("Beta dump")
 
         text = self.http.post(
             f"/api/tasks/{task_a}/artifacts",
@@ -105,8 +100,7 @@ class TestAdminStorage(ApiTestCase):
         assert body["top_tasks"][1]["stored_bytes"] == len(b"file-bytes-aaa")
 
     def test_admin_storage_empty_workspace(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         body = self.http.get("/api/admin/storage").json()
         assert body["artifact_count"] == 0
         assert body["stored_bytes"] == 0

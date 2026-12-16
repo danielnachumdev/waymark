@@ -20,8 +20,7 @@ class TestTokenUsage(ApiTestCase):
     def test_bearer_requests_are_recorded_and_listed(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         raw, token_id = self._mint_agent()
 
         self.http.get(
@@ -78,8 +77,7 @@ class TestTokenUsage(ApiTestCase):
     def test_usage_works_for_any_owned_token_scope(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         raw, token_id = self._mint_agent()
 
         self.http.get(
@@ -93,8 +91,7 @@ class TestTokenUsage(ApiTestCase):
         assert usage["total_requests"] >= 1
 
     def test_usage_unknown_token_is_404(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         self.http.get("/api/tokens/999/usage", expect_status=404)
         self.http.get("/api/tokens/999/requests", expect_status=404)
 
@@ -129,8 +126,7 @@ class TestTokenUsage(ApiTestCase):
             session.close()
 
     def test_session_requests_are_not_logged(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         raw, token_id = self._mint_agent()
 
         self.http.get("/api/auth/me")

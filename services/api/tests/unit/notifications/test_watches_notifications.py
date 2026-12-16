@@ -1,32 +1,12 @@
 from tests.unit.base import ApiTestCase
-from waymark.models import User
-from waymark.security import password_hasher
 
 
 class TestWatchesNotifications(ApiTestCase):
-    def _user_without_membership(
-        self, email: str, display_name: str, password: str | None = None
-    ) -> User:
-        db = self.open_db()
-        try:
-            user = User(
-                email=email,
-                display_name=display_name,
-                password_hash=password_hasher.hash(password or "password123"),
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-            db.expunge(user)
-            return user
-        finally:
-            db.close()
 
     def test_creator_auto_watches_new_task_and_can_unwatch(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Auto watch me"}, expect_status=201
         ).json()["id"]
@@ -62,7 +42,7 @@ class TestWatchesNotifications(ApiTestCase):
         assert idempotent["id"] == ext_id
         assert self.http.get(f"/api/tasks/{ext_id}/watch").json() == {"watching": False}
 
-        alex = self._user_without_membership("alex@example.com", "Alex", "password123")
+        alex = self.create_bare_user(email="alex@example.com", display_name="Alex", password="password123")
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
         self.http.post(
             f"/api/tasks/{task_id}/shares",
@@ -87,13 +67,12 @@ class TestWatchesNotifications(ApiTestCase):
     def test_watch_status_change_creates_notification(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Watched board"}, expect_status=201
         ).json()["id"]
 
-        alex = self._user_without_membership("alex@example.com", "Alex", "password123")
+        alex = self.create_bare_user(email="alex@example.com", display_name="Alex", password="password123")
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
         self.http.post(
             f"/api/tasks/{task_id}/shares",
@@ -130,16 +109,13 @@ class TestWatchesNotifications(ApiTestCase):
         assert self.http.get("/api/notifications/unread-count").json()["count"] == 0
 
     def test_comment_mentions_and_watchers(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Mention me"}, expect_status=201
         ).json()["id"]
 
-        alex = self._user_without_membership("alex@example.com", "Alex", "password123")
-        blair = self._user_without_membership(
-            "blair@example.com", "Blair", "password123"
-        )
+        alex = self.create_bare_user(email="alex@example.com", display_name="Alex", password="password123")
+        blair = self.create_bare_user(email="blair@example.com", display_name="Blair", password="password123")
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
         self.link_as_collaborator(owner_user_id=owner["id"], contact=blair)
         self.http.post(
@@ -191,12 +167,11 @@ class TestWatchesNotifications(ApiTestCase):
     def test_unwatch_stops_notifications_and_actor_skipped(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Quiet"}, expect_status=201
         ).json()["id"]
-        alex = self._user_without_membership("alex@example.com", "Alex", "password123")
+        alex = self.create_bare_user(email="alex@example.com", display_name="Alex", password="password123")
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
         self.http.post(
             f"/api/tasks/{task_id}/shares",
@@ -223,12 +198,11 @@ class TestWatchesNotifications(ApiTestCase):
         assert self.http.get("/api/notifications/unread-count").json()["count"] == 0
 
     def test_mark_all_read(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Batch"}, expect_status=201
         ).json()["id"]
-        alex = self._user_without_membership("alex@example.com", "Alex", "password123")
+        alex = self.create_bare_user(email="alex@example.com", display_name="Alex", password="password123")
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
         self.http.post(
             f"/api/tasks/{task_id}/shares",
@@ -253,12 +227,11 @@ class TestWatchesNotifications(ApiTestCase):
         assert self.http.get("/api/notifications/unread-count").json()["count"] == 0
 
     def test_list_filter_sort_and_filtered_read_all(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Filter feed"}, expect_status=201
         ).json()["id"]
-        alex = self._user_without_membership("alex@example.com", "Alex", "password123")
+        alex = self.create_bare_user(email="alex@example.com", display_name="Alex", password="password123")
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
         self.http.post(
             f"/api/tasks/{task_id}/shares",
@@ -339,12 +312,11 @@ class TestWatchesNotifications(ApiTestCase):
         assert empty == []
 
     def test_task_update_and_claim_notifications(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Lease watch"}, expect_status=201
         ).json()["id"]
-        alex = self._user_without_membership("alex@example.com", "Alex", "password123")
+        alex = self.create_bare_user(email="alex@example.com", display_name="Alex", password="password123")
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
         self.http.post(
             f"/api/tasks/{task_id}/shares",

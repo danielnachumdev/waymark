@@ -5,8 +5,7 @@ class TestExternalIdUpsert(ApiTestCase):
     def test_create_with_same_external_id_is_idempotent(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         payload = {
             "title": "WhatsApp follow-up",
             "priority": 2,
@@ -37,8 +36,7 @@ class TestExternalIdUpsert(ApiTestCase):
     def test_agent_token_upsert_by_external_id(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
+        user = self.boot_owner(tmp_path, monkeypatch)
         raw, _token_id = self.mint_api_token(user_id=user["id"], name="chat-bot")
         headers = self.bearer(raw)
         payload = {
@@ -56,8 +54,7 @@ class TestExternalIdUpsert(ApiTestCase):
     def test_external_id_unique_per_owner_only(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         self.http.post(
             "/api/tasks",
             json={"title": "Owner A", "external_id": "shared-key"},
@@ -77,8 +74,7 @@ class TestExternalIdUpsert(ApiTestCase):
     def test_create_without_external_id_still_creates_distinct_tasks(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         a = self.http.post("/api/tasks", json={"title": "One"}, expect_status=201)
         b = self.http.post("/api/tasks", json={"title": "One"}, expect_status=201)
         assert a.json()["id"] != b.json()["id"]
@@ -92,8 +88,7 @@ class TestExternalIdUpsert(ApiTestCase):
             PersonalTaskNumberAllocator,
         )
 
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         colliding_number = self.http.post(
             "/api/tasks", json={"title": "Seed"}, expect_status=201
         ).json()["number"]

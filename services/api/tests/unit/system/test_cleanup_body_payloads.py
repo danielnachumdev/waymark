@@ -15,8 +15,7 @@ class TestCleanupBodyPayloads(ApiTestCase):
     def test_updated_events_store_description_not_body(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task = self.http.post(
             "/api/tasks",
             json={"title": "Cleanup payload", "description": "v1"},
@@ -40,8 +39,7 @@ class TestCleanupBodyPayloads(ApiTestCase):
             db.close()
 
     def test_task_create_rejects_legacy_body_field(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         self.http.post(
             "/api/tasks",
             json={"title": "nope", "body": "legacy"},

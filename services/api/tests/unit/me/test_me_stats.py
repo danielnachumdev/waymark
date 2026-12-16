@@ -6,8 +6,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 
 from tests.unit.base import ApiTestCase
-from waymark.models import Task, TaskEvent, User
-from waymark.security import password_hasher
+from waymark.models import Task, TaskEvent
 
 
 class TestMeStats(ApiTestCase):
@@ -49,31 +48,13 @@ class TestMeStats(ApiTestCase):
         finally:
             db.close()
 
-    def _user_without_membership(
-        self, email: str, display_name: str, password: str | None = None
-    ) -> User:
-        db = self.open_db()
-        try:
-            user = User(
-                email=email,
-                display_name=display_name,
-                password_hash=password_hasher.hash(password or "password123"),
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-            db.expunge(user)
-            return user
-        finally:
-            db.close()
 
     def test_me_stats_require_auth(self, tmp_path, monkeypatch) -> None:
         self.boot_client(tmp_path, monkeypatch)
         self.http.get("/api/me/stats", expect_status=401)
 
     def test_me_stats_empty_workspace_zeros(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         body = self.http.get("/api/me/stats").json()
         assert body["window_days"] == 7
@@ -103,8 +84,7 @@ class TestMeStats(ApiTestCase):
     def test_me_stats_throughput_wip_blocked_completion_rate(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         now = datetime.now(UTC)
 
         done_a = self.http.post(
@@ -164,8 +144,7 @@ class TestMeStats(ApiTestCase):
         )
 
     def test_me_stats_cycle_time_median(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
+        user = self.boot_owner(tmp_path, monkeypatch)
         now = datetime.now(UTC)
 
         t1 = self.http.post(
@@ -203,8 +182,7 @@ class TestMeStats(ApiTestCase):
         assert cycle["median_hours"] == 8.0
 
     def test_me_stats_agent_vs_human_actor_mix(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
+        user = self.boot_owner(tmp_path, monkeypatch)
         raw, token_id = self.mint_api_token(user_id=user["id"], name="demo-api")
         now = datetime.now(UTC)
 
@@ -236,8 +214,7 @@ class TestMeStats(ApiTestCase):
         assert token_id > 0
 
     def test_me_stats_shared_vs_owned_completions(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         now = datetime.now(UTC)
 
         owned = self.http.post(
@@ -246,7 +223,7 @@ class TestMeStats(ApiTestCase):
         self.http.post(f"/api/tasks/{owned}/status", json={"status": "done"})
         self._patch_task(owned, completed_at=now - timedelta(hours=4))
 
-        alex = self._user_without_membership("alex@example.com", "Alex", "password123")
+        alex = self.create_bare_user(email="alex@example.com", display_name="Alex", password="password123")
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
         shared = self.http.post(
             "/api/tasks", json={"title": "Shared board"}, expect_status=201
@@ -269,8 +246,7 @@ class TestMeStats(ApiTestCase):
         assert alex.id > 0
 
     def test_me_stats_claims_active_and_expired(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
+        user = self.boot_owner(tmp_path, monkeypatch)
         raw, token_id = self.mint_api_token(user_id=user["id"])
         now = datetime.now(UTC)
 
@@ -302,8 +278,7 @@ class TestMeStats(ApiTestCase):
         assert claims["expired"] == 1
 
     def test_me_stats_outcomes_and_window_30(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         schema = {
             "type": "object",
             "properties": {"summary": {"type": "string"}},
@@ -331,7 +306,6 @@ class TestMeStats(ApiTestCase):
         assert body["outcomes"]["without_outcome"] == 1
 
     def test_me_stats_rejects_invalid_window(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         self.http.get("/api/me/stats?window_days=0", expect_status=422)
         self.http.get("/api/me/stats?window_days=91", expect_status=422)

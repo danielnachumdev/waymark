@@ -7,8 +7,7 @@ class TestMeUpdate(ApiTestCase):
         self.http.patch("/api/auth/me", json={"display_name": "Ops"}, expect_status=401)
 
     def test_patch_me_updates_display_name(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         me = self.http.get("/api/auth/me").json()
         assert me["display_name"] == "Ops"
@@ -26,15 +25,13 @@ class TestMeUpdate(ApiTestCase):
         )
 
     def test_patch_me_rejects_empty_name(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         self.http.patch("/api/auth/me", json={"display_name": ""}, expect_status=422)
         self.http.patch("/api/auth/me", json={"display_name": "   "}, expect_status=422)
 
     def test_patch_me_rejects_email_change(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         self.http.patch(
             "/api/auth/me",
@@ -44,8 +41,7 @@ class TestMeUpdate(ApiTestCase):
         assert self.http.get("/api/auth/me").json()["email"] == self.default_email
 
     def test_patch_me_via_api_token(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
+        user = self.boot_owner(tmp_path, monkeypatch)
         raw, _token_id = self.mint_api_token(user_id=user["id"])
 
         res = self.http.patch(

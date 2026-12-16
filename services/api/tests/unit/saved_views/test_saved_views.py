@@ -3,8 +3,7 @@ from tests.unit.base import ApiTestCase
 
 class TestSavedViews(ApiTestCase):
     def test_saved_views_crud(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         assert self.http.get("/api/saved-views").json() == []
 
@@ -62,8 +61,7 @@ class TestSavedViews(ApiTestCase):
     def test_saved_views_accept_private_and_shared_filters(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         for key, name in (("private", "Private only"), ("shared", "Shared only")):
             created = self.http.post(

@@ -31,8 +31,7 @@ class TestTaskInbox(ApiTestCase):
     def test_inbox_returns_claimable_excludes_claimed_closed_archived(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
+        user = self.boot_owner(tmp_path, monkeypatch)
         raw, token_id = self.mint_api_token(user_id=user["id"])
         headers = self.bearer(raw)
 
@@ -65,8 +64,7 @@ class TestTaskInbox(ApiTestCase):
         assert archived_id not in ids
 
     def test_inbox_sorts_by_rank_then_due_date(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
+        user = self.boot_owner(tmp_path, monkeypatch)
         raw, _ = self.mint_api_token(user_id=user["id"])
         headers = self.bearer(raw)
 
@@ -91,8 +89,7 @@ class TestTaskInbox(ApiTestCase):
     def test_inbox_filters_priority_and_due_before(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
+        user = self.boot_owner(tmp_path, monkeypatch)
         raw, _ = self.mint_api_token(user_id=user["id"])
         headers = self.bearer(raw)
 
@@ -112,8 +109,7 @@ class TestTaskInbox(ApiTestCase):
         assert [t["id"] for t in inbox.json()] == [match]
 
     def test_inbox_requires_claim_permission(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         self._create_task(title="Needs claim role")
 
         ok = self.http.get("/api/tasks/inbox")

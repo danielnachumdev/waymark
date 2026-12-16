@@ -19,8 +19,7 @@ class TestPushDelivery(ApiTestCase):
     def test_push_delivery_respects_kinds_and_sends(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         self.http.patch(
             "/api/me/preferences",
             json={"push_notification_kinds": ["mentioned"]},

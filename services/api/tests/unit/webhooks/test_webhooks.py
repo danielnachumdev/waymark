@@ -64,8 +64,7 @@ class TestWebhooks(ApiTestCase):
         return self.http.post("/api/webhooks", json=body, expect_status=201).json()
 
     def test_webhook_crud_and_secret_once(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         created = self._create_webhook(event_types=["status_changed", "commented"])
         assert created["secret"].startswith("whsec_")
@@ -91,8 +90,7 @@ class TestWebhooks(ApiTestCase):
         assert secret
 
     def test_agent_token_cannot_manage_webhooks(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         raw, _ = self.mint_api_token(user_id=owner["id"], name="demo-api")
         self.client.cookies.clear()
         self.http.get("/api/webhooks", headers=self.bearer(raw), expect_status=403)
@@ -100,8 +98,7 @@ class TestWebhooks(ApiTestCase):
     def test_status_claim_comment_fire_signed_webhooks(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         fake = _FakeHttp()
         _install_fake(monkeypatch, fake)
 
@@ -168,8 +165,7 @@ class TestWebhooks(ApiTestCase):
         assert hooks[0]["last_delivered_at"] is not None
 
     def test_webhook_delivery_errors_fail_soft(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         fake = _FakeHttp(raise_exc=RuntimeError("connection refused"))
         _install_fake(monkeypatch, fake)
         self._create_webhook(event_types=["status_changed"])
@@ -191,8 +187,7 @@ class TestWebhooks(ApiTestCase):
         from waymark.models import User
         from waymark.security import password_hasher
 
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         fake = _FakeHttp()
         _install_fake(monkeypatch, fake)
         hook = self._create_webhook(event_types=["shared", "unshared"])
@@ -255,8 +250,7 @@ class TestWebhooks(ApiTestCase):
         )
 
     def test_event_type_filter_skips_unsubscribed(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         fake = _FakeHttp()
         _install_fake(monkeypatch, fake)
         self._create_webhook(event_types=["commented"])

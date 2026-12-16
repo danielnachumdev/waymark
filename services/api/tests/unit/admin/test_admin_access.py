@@ -17,8 +17,7 @@ class TestAdminAccess(ApiTestCase):
     def test_admin_can_manage_users_roles_and_assignments(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         user = self.http.post(
             "/api/admin/users",
@@ -80,8 +79,7 @@ class TestAdminAccess(ApiTestCase):
     def test_cannot_remove_last_admin_or_system_role(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         assignments = self.http.get("/api/admin/assignments").json()
         owner_rows = [
             row

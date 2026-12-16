@@ -4,28 +4,9 @@ import json
 import zipfile
 
 from tests.unit.base import ApiTestCase
-from waymark.models import User
-from waymark.security import password_hasher
 
 
 class TestTaskExport(ApiTestCase):
-    def _bare_user(
-        self, *, email: str, display_name: str, password: str
-    ) -> User:
-        db = self.open_db()
-        try:
-            user = User(
-                email=email,
-                display_name=display_name,
-                password_hash=password_hasher.hash(password),
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-            db.expunge(user)
-            return user
-        finally:
-            db.close()
     def _create_task(self, title: str = "Audit case") -> int:
         return self.http.post(
             "/api/tasks",
@@ -118,10 +99,9 @@ class TestTaskExport(ApiTestCase):
         self, tmp_path, monkeypatch
     ) -> None:
         """RBAC: anyone with tasks:read on the task may export (not owner-only)."""
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task_id = self._create_task()
-        alex = self._bare_user(
+        alex = self.create_bare_user(
             email="alex@example.com",
             display_name="Alex",
             password="password123",

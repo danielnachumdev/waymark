@@ -5,55 +5,14 @@ for private tasks (404 when the caller has global perms but no access),
 viewer/editor shares, and owner-scoped token/webhook management.
 """
 
-from sqlalchemy import select
-
 from tests.unit.base import ApiTestCase
 from waymark.db import database
-from waymark.models import Membership, Notification, Role, User
-from waymark.security import password_hasher
+from waymark.models import Notification, User
 
 
 class TestAuthzIsolation(ApiTestCase):
     OTHER = "other@example.com"
     OTHER_PASSWORD = "password1234"
-
-    def _create_user(self, email: str, display_name: str) -> User:
-        session = database.session()
-        try:
-            user = User(
-                email=email,
-                display_name=display_name,
-                password_hash=password_hasher.hash(self.OTHER_PASSWORD),
-            )
-            session.add(user)
-            session.commit()
-            session.refresh(user)
-            session.expunge(user)
-            return user
-        finally:
-            session.close()
-
-    def _grant_global_role(self, user_id: int, role_name: str) -> None:
-        session = database.session()
-        try:
-            role = session.scalar(select(Role).where(Role.name == role_name))
-            assert role is not None
-            session.add(
-                Membership(
-                    user_id=user_id,
-                    role_id=role.id,
-                    scope_type="global",
-                    scope_task_id=None,
-                )
-            )
-            session.commit()
-        finally:
-            session.close()
-
-    def _create_task(self, title: str = "Private task") -> str:
-        return self.http.post(
-            "/api/tasks", json={"title": title, "priority": 2}, expect_status=201
-        ).json()["id"]
 
     def _share(
         self,
@@ -66,26 +25,27 @@ class TestAuthzIsolation(ApiTestCase):
     ) -> dict:
         if owner_user_id is not None and contact is not None:
             self.link_as_collaborator(owner_user_id=owner_user_id, contact=contact)
-        return self.http.post(
-            f"/api/tasks/{task_id}/shares",
-            json={"email": email, "role": role},
-            expect_status=201,
-        ).json()
+        return self.share_task(task_id, email=email, role=role)
 
-    def _setup_ops_and_other_owner(self) -> tuple[dict, User, str]:
-        ops = self.bootstrap_owner()
-        other = self._create_user(self.OTHER, "Other")
-        self._grant_global_role(other.id, "owner")
-        task_id = self._create_task("Ops private")
+    def _setup_ops_and_other_owner(self, tmp_path, monkeypatch) -> tuple[dict, User, str]:
+        ops = self.boot_owner(tmp_path, monkeypatch)
+        other = self.create_member(
+            email=self.OTHER,
+            display_name="Other",
+            password=self.OTHER_PASSWORD,
+            role_name="owner",
+        )
+        task_id = self.create_task("Ops private")
         return ops, other, task_id
 
     def test_stranger_without_membership_gets_403(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        task_id = self._create_task()
-        self._create_user(self.OTHER, "Other")
+        self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
+        self.create_bare_user(
+            email=self.OTHER, display_name="Other", password=self.OTHER_PASSWORD
+        )
 
         self.login(email=self.OTHER, password=self.OTHER_PASSWORD)
         self.http.get("/api/tasks", expect_status=403)
@@ -97,8 +57,7 @@ class TestAuthzIsolation(ApiTestCase):
     def test_peer_owner_cannot_read_write_export_claim_private_task(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        _ops, other, task_id = self._setup_ops_and_other_owner()
+        _ops, other, task_id = self._setup_ops_and_other_owner(tmp_path, monkeypatch)
         artifact_id = self.http.post(
             f"/api/tasks/{task_id}/artifacts",
             json={"kind": "text", "title": "Secret", "content_text": "classified"},
@@ -151,10 +110,9 @@ class TestAuthzIsolation(ApiTestCase):
         )
 
     def test_viewer_share_read_ok_write_denied(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        ops = self.bootstrap_owner()
-        task_id = self._create_task("Shared read-only")
-        other = self._create_user(self.OTHER, "Other")
+        ops = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task("Shared read-only")
+        other = self.create_bare_user(email=self.OTHER, display_name="Other", password=self.OTHER_PASSWORD)
         self._share(
             task_id,
             self.OTHER,
@@ -202,11 +160,10 @@ class TestAuthzIsolation(ApiTestCase):
     def test_editor_share_write_ok_within_share_rules(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        ops = self.bootstrap_owner()
-        shared_id = self._create_task("Shared editable")
-        private_id = self._create_task("Still private")
-        other = self._create_user(self.OTHER, "Other")
+        ops = self.boot_owner(tmp_path, monkeypatch)
+        shared_id = self.create_task("Shared editable")
+        private_id = self.create_task("Still private")
+        other = self.create_bare_user(email=self.OTHER, display_name="Other", password=self.OTHER_PASSWORD)
         self._share(
             shared_id,
             self.OTHER,
@@ -255,8 +212,7 @@ class TestAuthzIsolation(ApiTestCase):
     def test_api_token_downscope_and_cross_user(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        ops, other, _task_id = self._setup_ops_and_other_owner()
+        ops, other, _task_id = self._setup_ops_and_other_owner(tmp_path, monkeypatch)
 
         roles = self.http.get("/api/tokens/roles").json()
         agent_role_id = next(r["id"] for r in roles if r["name"] == "agent_worker")
@@ -291,8 +247,7 @@ class TestAuthzIsolation(ApiTestCase):
     def test_webhook_management_scoped_to_owner(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self._setup_ops_and_other_owner()
+        self._setup_ops_and_other_owner(tmp_path, monkeypatch)
         wid = self.http.post(
             "/api/webhooks",
             json={
@@ -325,8 +280,7 @@ class TestAuthzIsolation(ApiTestCase):
     def test_notification_mark_read_scoped_to_owner(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        ops, other, task_id = self._setup_ops_and_other_owner()
+        ops, other, task_id = self._setup_ops_and_other_owner(tmp_path, monkeypatch)
         session = database.session()
         try:
             note = Notification(

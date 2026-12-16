@@ -5,10 +5,6 @@ from tests.unit.base import ApiTestCase
 
 
 class TestTaskExternalShares(ApiTestCase):
-    def _create_task(self, title: str = "Shared externally") -> str:
-        return self.http.post(
-            "/api/tasks", json={"title": title, "priority": 2}, expect_status=201
-        ).json()["id"]
 
     def test_create_list_and_guest_detail(self, tmp_path, monkeypatch) -> None:
         self.boot_client(
@@ -17,7 +13,7 @@ class TestTaskExternalShares(ApiTestCase):
             extra_env={"ARTIFACT_LOCAL_ROOT": str(tmp_path / "arts")},
         )
         self.bootstrap_owner()
-        task_id = self._create_task()
+        task_id = self.create_task()
         child_id = self.http.post(
             "/api/tasks", json={"title": "Child", "parent_task_id": task_id}, expect_status=201
         ).json()["id"]
@@ -74,9 +70,8 @@ class TestTaskExternalShares(ApiTestCase):
         assert hack.status in {401, 403, 404}
 
     def test_revoke_expiry_and_wrong_token(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        task_id = self._create_task()
+        self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         created = self.http.post(
             f"/api/tasks/{task_id}/external-shares",
             json={"name": "Temp"},
@@ -103,9 +98,8 @@ class TestTaskExternalShares(ApiTestCase):
         guest_http.get("/api/public/shares/wxs_not-a-real-token", expect_status=404)
 
     def test_rotate_invalidates_old_token(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        task_id = self._create_task()
+        self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         created = self.http.post(
             f"/api/tasks/{task_id}/external-shares",
             json={"name": "Rotate me"},
@@ -120,9 +114,8 @@ class TestTaskExternalShares(ApiTestCase):
         guest_http.get(f"/api/public/shares/{new}")
 
     def test_patch_rename_and_expiry(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        task_id = self._create_task()
+        self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         share_id = self.http.post(
             f"/api/tasks/{task_id}/external-shares",
             json={"name": "Old name"},
@@ -149,8 +142,8 @@ class TestTaskExternalShares(ApiTestCase):
             extra_env={"ARTIFACT_LOCAL_ROOT": str(tmp_path / "arts")},
         )
         self.bootstrap_owner()
-        task_a = self._create_task("Task A")
-        task_b = self._create_task("Task B")
+        task_a = self.create_task("Task A")
+        task_b = self.create_task("Task B")
         art_b = self.http.post(
             f"/api/tasks/{task_b}/artifacts",
             json={
@@ -172,10 +165,9 @@ class TestTaskExternalShares(ApiTestCase):
         )
 
     def test_non_writer_cannot_mint_links(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        task_id = self._create_task()
-        self.invite_and_register_contact(
+        self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
+        self.seed_collaborator(
             email="alex@example.com",
             display_name="Alex",
             password=self.default_password,

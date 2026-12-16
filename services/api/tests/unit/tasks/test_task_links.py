@@ -8,8 +8,7 @@ class TestTaskLinks(ApiTestCase):
         ).json()["id"]
 
     def test_task_links_crud_and_events(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         a = self._create_task("Alpha")
         b = self._create_task("Beta")
@@ -57,8 +56,7 @@ class TestTaskLinks(ApiTestCase):
     def test_task_links_reject_self_and_missing(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         a = self._create_task("Solo")
 
         self.http.post(

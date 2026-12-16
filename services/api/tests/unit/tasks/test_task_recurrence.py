@@ -13,8 +13,7 @@ def _due(days: int = 0) -> str:
 
 class TestTaskRecurrence(ApiTestCase):
     def test_create_requires_due_for_recurrence(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         self.http.post(
             "/api/tasks",
             json={
@@ -25,8 +24,7 @@ class TestTaskRecurrence(ApiTestCase):
         )
 
     def test_complete_advances_daily_schedule(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         due = _due(0)
         task = self.http.post(
             "/api/tasks",
@@ -56,8 +54,7 @@ class TestTaskRecurrence(ApiTestCase):
         assert body["recurrence"]["occurrences_done"] == 1
 
     def test_count_ends_as_terminal_done(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks",
             json={
@@ -81,8 +78,7 @@ class TestTaskRecurrence(ApiTestCase):
         assert body["recurrence"]["occurrences_done"] == 1
 
     def test_cancel_does_not_advance(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         created = self.http.post(
             "/api/tasks",
             json={
@@ -102,8 +98,7 @@ class TestTaskRecurrence(ApiTestCase):
         assert body["recurrence"]["occurrences_done"] == 0
 
     def test_clear_recurrence_and_patch(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks",
             json={
@@ -133,8 +128,7 @@ class TestTaskRecurrence(ApiTestCase):
         assert cleared.json()["recurrence"] is None
 
     def test_clear_due_clears_recurrence(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks",
             json={

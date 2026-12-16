@@ -39,8 +39,7 @@ class TestPreferences(ApiTestCase):
     def test_preferences_default_empty_and_patch_persists(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         assert self.http.get("/api/me/preferences").json() == _EMPTY_PREFS
 
@@ -77,8 +76,7 @@ class TestPreferences(ApiTestCase):
     def test_preferences_custom_themes_persist_and_select(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         custom = {
             "id": "c_abcdef12abcdef",
@@ -115,8 +113,7 @@ class TestPreferences(ApiTestCase):
         assert cleared["theme"] == "light"
 
     def test_preferences_reject_unknown_and_invalid(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         self.http.patch(
             "/api/me/preferences",
@@ -177,8 +174,7 @@ class TestPreferences(ApiTestCase):
     def test_preferences_soft_builtins_and_pastel_alias(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         for theme_id in ("lilac", "sage", "sky", "sand", "dusk", "slate"):
             assert (
@@ -196,8 +192,7 @@ class TestPreferences(ApiTestCase):
         )
 
     def test_preferences_via_api_token(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
+        user = self.boot_owner(tmp_path, monkeypatch)
         raw, _token_id = self.mint_api_token(user_id=user["id"])
 
         self.http.patch(
@@ -211,8 +206,7 @@ class TestPreferences(ApiTestCase):
         }
 
     def test_preferences_text_bidi_round_trip(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         assert (
             self.http.patch(

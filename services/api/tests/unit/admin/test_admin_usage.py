@@ -46,8 +46,7 @@ class TestAdminUsage(ApiTestCase):
     def test_admin_usage_is_aggregate_and_omits_identity(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Secret launch plan"}, expect_status=201
         ).json()["id"]
@@ -82,8 +81,7 @@ class TestAdminUsage(ApiTestCase):
     def test_admin_usage_counts_active_and_expired_claims(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         raw, _ = self.mint_api_token(user_id=owner["id"])
         task_ids = []
         for title in ("Active claim", "Stale claim"):

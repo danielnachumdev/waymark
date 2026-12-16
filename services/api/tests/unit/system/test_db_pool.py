@@ -63,6 +63,5 @@ def test_pool_timeout_maps_to_http_503() -> None:
 
 class TestDbPoolApp(ApiTestCase):
     def test_app_registers_pool_timeout_handler(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         self.http.get("/api/tasks")

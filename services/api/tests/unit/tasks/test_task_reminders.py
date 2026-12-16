@@ -14,8 +14,7 @@ def _due(days: int = 30) -> str:
 
 class TestTaskReminders(ApiTestCase):
     def test_reminders_require_due(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         self.http.post(
             "/api/tasks",
             json={
@@ -26,8 +25,7 @@ class TestTaskReminders(ApiTestCase):
         )
 
     def test_set_and_clear_reminders(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         created = self.http.post(
             "/api/tasks",
             json={
@@ -53,8 +51,7 @@ class TestTaskReminders(ApiTestCase):
         assert cleared.json()["reminders_summary"] is None
 
     def test_clear_due_clears_reminders(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks",
             json={
@@ -69,8 +66,7 @@ class TestTaskReminders(ApiTestCase):
         assert cleared.json()["reminders"] == []
 
     def test_ics_includes_valarm(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         due = _due(40)
         self.http.post(
             "/api/tasks",

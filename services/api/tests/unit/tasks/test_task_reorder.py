@@ -11,8 +11,7 @@ class TestTaskReorder(ApiTestCase):
         ).json()
 
     def test_create_appends_increasing_ranks(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         a = self._create("A")
         b = self._create("B")
         c = self._create("C")
@@ -21,8 +20,7 @@ class TestTaskReorder(ApiTestCase):
         assert [t["id"] for t in listed] == [a["id"], b["id"], c["id"]]
 
     def test_reorder_before_after_and_end(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         a = self._create("A")
         b = self._create("B")
         c = self._create("C")
@@ -51,8 +49,7 @@ class TestTaskReorder(ApiTestCase):
     def test_reorder_rejects_both_anchors_and_self(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         root = self._create("Root")
         other_root = self._create("Other")
 
@@ -72,8 +69,7 @@ class TestTaskReorder(ApiTestCase):
         self, tmp_path, monkeypatch
     ) -> None:
         """Rank is owner-global: a child may sit before a root with a different parent."""
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         parent = self._create("Parent")
         child = self._create("Child", parent_task_id=parent["id"])
         root = self._create("Root")
@@ -91,8 +87,7 @@ class TestTaskReorder(ApiTestCase):
     def test_list_order_follows_global_rank_across_parents(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         parent = self._create("Parent")
         child = self._create("Child", parent_task_id=parent["id"])
         root = self._create("Root")
@@ -114,8 +109,7 @@ class TestTaskReorder(ApiTestCase):
     def test_reorder_subtasks_sort_by_global_rank_in_detail(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         parent = self._create("Parent")
         a = self._create("Sub A", parent_task_id=parent["id"])
         b = self._create("Sub B", parent_task_id=parent["id"])
@@ -128,8 +122,7 @@ class TestTaskReorder(ApiTestCase):
     def test_create_subtask_appends_on_owner_queue(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         parent = self._create("Parent")
         root = self._create("Root")
         child = self._create("Child", parent_task_id=parent["id"])
@@ -140,8 +133,7 @@ class TestTaskReorder(ApiTestCase):
     def test_reorder_rebalances_when_gap_collapses(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         a = self._create("A")
         b = self._create("B")
         c = self._create("C")
@@ -166,8 +158,7 @@ class TestTaskReorder(ApiTestCase):
         assert [t["id"] for t in listed] == [a["id"], c["id"], b["id"]]
 
     def test_inbox_follows_rank_order(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
+        user = self.boot_owner(tmp_path, monkeypatch)
         raw, _ = self.mint_api_token(user_id=user["id"])
         headers = self.bearer(raw)
         a = self._create("A", priority=4)

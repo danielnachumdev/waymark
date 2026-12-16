@@ -54,8 +54,7 @@ class TestAuthTasks(ApiTestCase):
         assert any(e["type"] == "status_changed" for e in detail2["events"])
 
     def test_task_status_on_hold(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         created = self.http.post(
             "/api/tasks", json={"title": "Paused work", "priority": 3}, expect_status=201
         )
@@ -73,8 +72,7 @@ class TestAuthTasks(ApiTestCase):
         )
 
     def test_task_status_failed_with_last_error(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         created = self.http.post(
             "/api/tasks", json={"title": "Agent job", "priority": 2}, expect_status=201
         )
@@ -103,8 +101,7 @@ class TestAuthTasks(ApiTestCase):
     def test_task_status_blocked_with_optional_reason(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         created = self.http.post(
             "/api/tasks",
             json={"title": "Waiting on vendor", "priority": 2},
@@ -144,8 +141,7 @@ class TestAuthTasks(ApiTestCase):
     def test_task_status_pause_reason_optional_and_ignored_elsewhere(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         created = self.http.post(
             "/api/tasks",
             json={"title": "Optional reason", "priority": 3},

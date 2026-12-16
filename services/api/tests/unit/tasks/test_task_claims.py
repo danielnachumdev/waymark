@@ -5,15 +5,10 @@ from waymark.models import Task
 
 
 class TestTaskClaims(ApiTestCase):
-    def _create_task(self) -> str:
-        return self.http.post(
-            "/api/tasks", json={"title": "Agent work", "priority": 2}, expect_status=201
-        ).json()["id"]
 
     def test_token_claim_release_and_events(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
-        task_id = self._create_task()
+        user = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         raw, token_id = self.mint_api_token(user_id=user["id"], name="demo-api")
         headers = self.bearer(raw)
 
@@ -53,8 +48,7 @@ class TestTaskClaims(ApiTestCase):
     def test_task_detail_events_include_actor_token_name(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
+        user = self.boot_owner(tmp_path, monkeypatch)
         raw, token_id = self.mint_api_token(user_id=user["id"], name="demo-api")
         headers = self.bearer(raw)
 
@@ -78,9 +72,8 @@ class TestTaskClaims(ApiTestCase):
     def test_claim_lease_timeline_events_include_actor_role(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
-        task_id = self._create_task()
+        user = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         raw, token_id = self.mint_api_token(user_id=user["id"], name="demo-api")
         headers = self.bearer(raw)
 
@@ -109,9 +102,8 @@ class TestTaskClaims(ApiTestCase):
     def test_double_claim_rejected_while_lease_valid(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
-        task_id = self._create_task()
+        user = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         raw_a, _ = self.mint_api_token(user_id=user["id"], name="agent-a")
         raw_b, _ = self.mint_api_token(user_id=user["id"], name="agent-b")
 
@@ -134,9 +126,8 @@ class TestTaskClaims(ApiTestCase):
     def test_heartbeat_without_claim_records_last_error(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
-        task_id = self._create_task()
+        user = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         raw, _ = self.mint_api_token(user_id=user["id"], name="demo-api")
 
         self.http.post(
@@ -152,9 +143,8 @@ class TestTaskClaims(ApiTestCase):
     def test_release_by_other_token_records_last_error(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
-        task_id = self._create_task()
+        user = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         raw_a, _ = self.mint_api_token(user_id=user["id"], name="agent-a")
         raw_b, _ = self.mint_api_token(user_id=user["id"], name="agent-b")
 
@@ -172,9 +162,8 @@ class TestTaskClaims(ApiTestCase):
     def test_successful_claim_clears_last_error(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
-        task_id = self._create_task()
+        user = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         raw_a, token_a = self.mint_api_token(user_id=user["id"], name="agent-a")
         raw_b, _ = self.mint_api_token(user_id=user["id"], name="agent-b")
 
@@ -201,9 +190,8 @@ class TestTaskClaims(ApiTestCase):
         assert reclaimed.json()["last_error"] is None
 
     def test_expired_lease_can_be_reclaimed(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
-        task_id = self._create_task()
+        user = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         raw_a, token_a = self.mint_api_token(user_id=user["id"], name="agent-a")
         raw_b, token_b = self.mint_api_token(user_id=user["id"], name="agent-b")
 
@@ -225,9 +213,8 @@ class TestTaskClaims(ApiTestCase):
         assert reclaimed.json()["claimed_by_token_id"] == token_b
 
     def test_heartbeat_renews_lease(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
-        task_id = self._create_task()
+        user = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         raw, _ = self.mint_api_token(user_id=user["id"])
         headers = self.bearer(raw)
 
@@ -251,9 +238,8 @@ class TestTaskClaims(ApiTestCase):
     def test_session_cannot_claim_but_can_override_release(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
-        task_id = self._create_task()
+        user = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         raw, token_id = self.mint_api_token(user_id=user["id"])
 
         self.http.post(f"/api/tasks/{task_id}/claim", headers=self.bearer(raw))
@@ -277,9 +263,8 @@ class TestTaskClaims(ApiTestCase):
     def test_agent_without_claim_cannot_patch_or_set_status(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
-        task_id = self._create_task()
+        user = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         raw, _ = self.mint_api_token(user_id=user["id"], name="demo-api")
         headers = self.bearer(raw)
 
@@ -310,9 +295,8 @@ class TestTaskClaims(ApiTestCase):
     def test_agent_with_claim_can_patch_and_set_status(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
-        task_id = self._create_task()
+        user = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         raw, token_id = self.mint_api_token(user_id=user["id"], name="demo-api")
         headers = self.bearer(raw)
 
@@ -340,9 +324,8 @@ class TestTaskClaims(ApiTestCase):
     def test_second_agent_blocked_from_writes_while_lease_held(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
-        task_id = self._create_task()
+        user = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         raw_a, _ = self.mint_api_token(user_id=user["id"], name="agent-a")
         raw_b, _ = self.mint_api_token(user_id=user["id"], name="agent-b")
 
@@ -367,9 +350,8 @@ class TestTaskClaims(ApiTestCase):
     def test_session_user_can_write_while_agent_holds_lease(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
-        task_id = self._create_task()
+        user = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         raw, _ = self.mint_api_token(user_id=user["id"], name="demo-api")
 
         self.http.post(f"/api/tasks/{task_id}/claim", headers=self.bearer(raw))
@@ -389,9 +371,8 @@ class TestTaskClaims(ApiTestCase):
     def test_expired_lease_blocks_agent_write_until_reclaim(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        user = self.bootstrap_owner()
-        task_id = self._create_task()
+        user = self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task()
         raw, token_id = self.mint_api_token(user_id=user["id"], name="demo-api")
         headers = self.bearer(raw)
 

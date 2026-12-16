@@ -21,8 +21,7 @@ class TestCalendarFeed(ApiTestCase):
     def test_multi_feeds_full_redacted_rename_revoke_and_public_ics(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         assert self.http.get("/api/me/calendar-feeds").json() == []
 
         due = (datetime.now(UTC) + timedelta(days=2)).isoformat()
@@ -96,23 +95,21 @@ class TestCalendarFeed(ApiTestCase):
         guest.get("/api/public/calendar/wcf_not-real.ics", expect_status=404)
 
     def test_expired_feed_returns_404(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         past = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
         feed = self._create_feed(name="old", expires_at=past)
         guest = self.http_for(self.fresh_client())
         guest.get(f"/api/public/calendar/{feed['token']}.ics", expect_status=404)
 
     def test_shared_task_prefixed_in_sharee_feed(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         due = (datetime.now(UTC) + timedelta(days=3)).isoformat()
         shared_id = self.http.post(
             "/api/tasks",
             json={"title": "Team deadline", "priority": 2, "due_at": due},
             expect_status=201,
         ).json()["id"]
-        self.invite_and_register_contact(email="alex@example.com", display_name="Alex")
+        self.seed_collaborator(email="alex@example.com", display_name="Alex")
         self.http.post(
             f"/api/tasks/{shared_id}/shares",
             json={"email": "alex@example.com", "role": "viewer"},

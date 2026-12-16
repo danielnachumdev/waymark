@@ -12,8 +12,7 @@ class TestRegistrationInvites(ApiTestCase):
     def test_owner_can_create_list_and_member_cannot(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         status = self.http.get("/api/auth/status").json()
         assert "users:admin" in status["permissions"]
@@ -35,8 +34,7 @@ class TestRegistrationInvites(ApiTestCase):
     def test_register_happy_path_notifies_owner_and_enables_share(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
 
         invite = self.http.post(
             "/api/invites", json={"email": "invitee@example.com"}, expect_status=201
@@ -102,8 +100,7 @@ class TestRegistrationInvites(ApiTestCase):
     def test_register_rejects_weak_password_collision_and_email_mismatch(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         invite = self.http.post(
             "/api/invites", json={"email": "bound@example.com"}, expect_status=201
         ).json()
@@ -156,8 +153,7 @@ class TestRegistrationInvites(ApiTestCase):
         )
 
     def test_expired_invite_and_revoke(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         created = self.http.post("/api/invites", json={}, expect_status=201).json()
         token = created["token"]
 

@@ -8,8 +8,7 @@ class TestApiTokens(ApiTestCase):
     def test_token_mint_list_revoke_and_bearer_auth(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         roles = self.http.get("/api/tokens/roles").json()
         role_names = {row["name"] for row in roles}
@@ -86,6 +85,5 @@ class TestApiTokens(ApiTestCase):
         assert len(listed) >= 1
 
     def test_revoke_unknown_token_is_404(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         self.http.post("/api/tokens/999/revoke", expect_status=404)

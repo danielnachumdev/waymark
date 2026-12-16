@@ -12,8 +12,7 @@ class TestTaskActivity(ApiTestCase):
     def test_description_field_and_activity_feed(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task = self.http.post(
             "/api/tasks",
             json={"title": "Activity demo", "description": "Primary notes"},
@@ -64,8 +63,7 @@ class TestTaskActivity(ApiTestCase):
     def test_comment_artifact_attachment_inline(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task = self.http.post(
             "/api/tasks", json={"title": "Attach demo"}, expect_status=201
         ).json()
@@ -141,12 +139,11 @@ class TestTaskActivity(ApiTestCase):
     def test_share_activity_enriches_display_name(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task = self.http.post(
             "/api/tasks", json={"title": "Share activity"}, expect_status=201
         ).json()
-        sharee = self.invite_and_register_contact(
+        sharee = self.seed_collaborator(
             email="alex@example.com",
             display_name="Alex Friend",
             password=self.default_password,

@@ -30,8 +30,7 @@ class TestTaskOutcomes(ApiTestCase):
     def test_done_requires_artifact_when_configured(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         created = self.http.post(
             "/api/tasks",
             json={
@@ -60,8 +59,7 @@ class TestTaskOutcomes(ApiTestCase):
     def test_done_requires_outcome_matching_schema(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         created = self.http.post(
             "/api/tasks",
             json={
@@ -99,8 +97,7 @@ class TestTaskOutcomes(ApiTestCase):
         assert '"score":88' in body["outcome_json"]
 
     def test_outcome_config_update_and_clear(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Configure later"}, expect_status=201
         ).json()["id"]
@@ -125,8 +122,7 @@ class TestTaskOutcomes(ApiTestCase):
     def test_done_without_requirements_still_works(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Simple done"}, expect_status=201
         ).json()["id"]

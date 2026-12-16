@@ -7,15 +7,13 @@ class TestCollaborators(ApiTestCase):
         self.http.get("/api/me/collaborators", expect_status=401)
 
     def test_collaborators_empty_without_graph(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         assert self.http.get("/api/me/collaborators").json() == []
 
     def test_invite_alone_does_not_create_collaborator(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         self.invite_and_register(
             email="invitee@example.com",
             display_name="Invitee Person",
@@ -26,8 +24,7 @@ class TestCollaborators(ApiTestCase):
     def test_invite_with_collaborator_request_pending_until_accept(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         self.invite_and_register(
             email="alex@example.com",
             display_name="Alex",
@@ -51,8 +48,7 @@ class TestCollaborators(ApiTestCase):
         }
 
     def test_request_by_email_accept_and_share(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Shared board"}, expect_status=201
         ).json()["id"]
@@ -112,12 +108,11 @@ class TestCollaborators(ApiTestCase):
     def test_remove_collaborator_keeps_task_shares(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Keep share"}, expect_status=201
         ).json()["id"]
-        alex = self.invite_and_register_contact(
+        alex = self.seed_collaborator(
             email="alex@example.com",
             display_name="Alex",
             password=self.member_password,
@@ -140,9 +135,8 @@ class TestCollaborators(ApiTestCase):
         self.http.get(f"/api/tasks/{task_id}")
 
     def test_collaborators_via_api_token(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
-        self.invite_and_register_contact(
+        owner = self.boot_owner(tmp_path, monkeypatch)
+        self.seed_collaborator(
             email="alex@example.com",
             display_name="Alex",
             password=self.member_password,
@@ -154,8 +148,7 @@ class TestCollaborators(ApiTestCase):
         ).json()] == ["alex@example.com"]
 
     def test_member_cannot_mint_invite(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         self.logout()
         self.create_member(email="alex@example.com", display_name="Alex")
         self.login(email="alex@example.com", password=self.member_password)
@@ -164,14 +157,13 @@ class TestCollaborators(ApiTestCase):
     def test_collaborator_nickname_patch_search_and_uniqueness(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        alex = self.invite_and_register_contact(
+        self.boot_owner(tmp_path, monkeypatch)
+        alex = self.seed_collaborator(
             email="alex@example.com",
             display_name="Alex Friend",
             password=self.member_password,
         )
-        blake = self.invite_and_register_contact(
+        blake = self.seed_collaborator(
             email="blake@example.com",
             display_name="Blake Friend",
             password=self.member_password,
@@ -229,12 +221,11 @@ class TestCollaborators(ApiTestCase):
         self, tmp_path, monkeypatch
     ) -> None:
         """Task co-members can be mentioned; email hidden unless collaborators."""
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Co-mention"}, expect_status=201
         ).json()["id"]
-        alex = self.invite_and_register_contact(
+        alex = self.seed_collaborator(
             email="alex@example.com",
             display_name="Alex Friend",
             password=self.member_password,
@@ -277,12 +268,11 @@ class TestCollaborators(ApiTestCase):
     def test_unicode_nickname_resolves_in_mentions(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Unicode nick"}, expect_status=201
         ).json()["id"]
-        alex = self.invite_and_register_contact(
+        alex = self.seed_collaborator(
             email="alex@example.com",
             display_name="Alex Friend",
             password=self.member_password,
@@ -304,12 +294,11 @@ class TestCollaborators(ApiTestCase):
         assert alex["id"] in mentioned.json()["mentioned_user_ids"]
 
     def test_nickname_private_to_viewer(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(
             "/api/tasks", json={"title": "Mention nick"}, expect_status=201
         ).json()["id"]
-        alex = self.invite_and_register_contact(
+        alex = self.seed_collaborator(
             email="alex@example.com",
             display_name="Alex Friend",
             password=self.member_password,

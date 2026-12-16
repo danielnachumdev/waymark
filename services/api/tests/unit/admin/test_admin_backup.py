@@ -7,10 +7,6 @@ from tests.unit.base import ApiTestCase
 
 
 class TestAdminBackup(ApiTestCase):
-    def _create_task(self, title: str = "Backup demo") -> str:
-        return self.http.post(
-            "/api/tasks", json={"title": title, "priority": 2}, expect_status=201
-        ).json()["id"]
 
     def _create_file_artifact(self, task_id: str, payload: bytes) -> int:
         encoded = base64.b64encode(payload).decode("ascii")
@@ -55,9 +51,8 @@ class TestAdminBackup(ApiTestCase):
     def test_admin_backup_export_zip_contains_sqlite_and_artifact(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        task_id = self._create_task("Alpha pack")
+        self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task("Alpha pack")
         payload = b"file-bytes-for-backup"
         artifact_id = self._create_file_artifact(task_id, payload)
 
@@ -95,9 +90,8 @@ class TestAdminBackup(ApiTestCase):
     def test_admin_backup_round_trip_restores_task_and_artifact(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
-        task_id = self._create_task("Original title")
+        self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.create_task("Original title")
         payload = b"round-trip-bytes"
         artifact_id = self._create_file_artifact(task_id, payload)
 
@@ -130,8 +124,7 @@ class TestAdminBackup(ApiTestCase):
     def test_admin_backup_import_requires_confirm(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         export_bytes = self.http.get("/api/admin/backup/export").raw.content
 
         self.http.post(
@@ -151,8 +144,7 @@ class TestAdminBackup(ApiTestCase):
     def test_admin_backup_import_rejects_garbage_zip(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         self.http.post(
             "/api/admin/backup/import",

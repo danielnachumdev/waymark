@@ -1,35 +1,15 @@
 from tests.unit.base import ApiTestCase
-from waymark.models import User
-from waymark.security import password_hasher
 
 
 class TestTaskDescriptionRefs(ApiTestCase):
-    def _bare_user(
-        self, *, email: str, display_name: str, password: str
-    ) -> User:
-        db = self.open_db()
-        try:
-            user = User(
-                email=email,
-                display_name=display_name,
-                password_hash=password_hasher.hash(password),
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
-            db.expunge(user)
-            return user
-        finally:
-            db.close()
     def test_description_refs_resolve_on_create_and_update(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         other_id = self.http.post(
             "/api/tasks", json={"title": "Other"}, expect_status=201
         ).json()["id"]
-        alex = self._bare_user(
+        alex = self.create_bare_user(
             email="alex@example.com", display_name="Alex", password="password123"
         )
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)
@@ -87,15 +67,14 @@ class TestTaskDescriptionRefs(ApiTestCase):
     def test_description_private_task_ref_scrubbed_for_sharee(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        owner = self.bootstrap_owner()
+        owner = self.boot_owner(tmp_path, monkeypatch)
         shared_id = self.http.post(
             "/api/tasks", json={"title": "Shared"}, expect_status=201
         ).json()["id"]
         private_id = self.http.post(
             "/api/tasks", json={"title": "Secret"}, expect_status=201
         ).json()["id"]
-        alex = self._bare_user(
+        alex = self.create_bare_user(
             email="alex@example.com", display_name="Alex", password="password123"
         )
         self.link_as_collaborator(owner_user_id=owner["id"], contact=alex)

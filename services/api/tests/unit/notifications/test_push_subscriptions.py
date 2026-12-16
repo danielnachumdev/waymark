@@ -24,8 +24,7 @@ class TestPushSubscriptions(ApiTestCase):
         )
 
     def test_vapid_public_key_and_subscription_crud(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         vapid = self.http.get("/api/me/push/vapid-public-key").json()
         assert isinstance(vapid["public_key"], str)
@@ -54,8 +53,7 @@ class TestPushSubscriptions(ApiTestCase):
         assert self.http.get("/api/me/push/subscriptions").json() == []
 
     def test_push_subscription_rejects_non_https(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         self.http.post(
             "/api/me/push/subscriptions",
             json=_subscription_body(endpoint="http://insecure.example/sub"),
@@ -63,8 +61,7 @@ class TestPushSubscriptions(ApiTestCase):
         )
 
     def test_push_notification_kinds_preference(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
 
         assert self.http.patch(
             "/api/me/preferences",

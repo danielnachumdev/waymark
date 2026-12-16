@@ -26,8 +26,7 @@ class TestUtcDatetimeApi(ApiTestCase):
             db.close()
 
     def test_orm_reads_come_back_aware_utc(self, tmp_path, monkeypatch) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         created = self.http.post(
             "/api/tasks",
             json={"title": "Aware", "due_at": "2026-12-20T10:00:00Z"},
@@ -40,8 +39,7 @@ class TestUtcDatetimeApi(ApiTestCase):
     def test_offset_input_is_stored_as_the_same_instant(
         self, tmp_path, monkeypatch
     ) -> None:
-        self.boot_client(tmp_path, monkeypatch)
-        self.bootstrap_owner()
+        self.boot_owner(tmp_path, monkeypatch)
         created = self.http.post(
             "/api/tasks",
             json={"title": "Offset", "due_at": "2026-12-20T10:00:00+02:00"},
