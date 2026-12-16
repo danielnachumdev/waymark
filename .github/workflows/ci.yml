@@ -31,7 +31,7 @@ jobs:
       python-versions: '["3.12","3.13"]'
       sync-args: "--group dev"
       # Hub lane has no lint input; run ruff in the same uv env before pytest.
-      pytest-command: "sh -c 'ruff check src tests && pytest -q'"
+      pytest-command: "sh -c 'ruff check src tests && pytest'"
 
   node:
     name: Node

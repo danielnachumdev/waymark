@@ -1,0 +1,140 @@
+from datetime import UTC, datetime, timedelta
+
+from tests.unit.base import ApiTestCase
+
+
+class TestCalendarFeed(ApiTestCase):
+    def _create_feed(
+        self,
+        *,
+        name: str = "calendar",
+        redacted: bool = False,
+        expires_at: str | None = None,
+    ) -> dict:
+        body: dict = {"name": name, "redacted": redacted}
+        if expires_at is not None:
+            body["expires_at"] = expires_at
+        return self.http.post(
+            "/api/me/calendar-feeds", json=body, expect_status=201
+        ).json()
+
+    def test_multi_feeds_full_redacted_rename_revoke_and_public_ics(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        self.bootstrap_owner()
+        assert self.http.get("/api/me/calendar-feeds").json() == []
+
+        due = (datetime.now(UTC) + timedelta(days=2)).isoformat()
+        owned_id = self.http.post(
+            "/api/tasks",
+            json={
+                "title": "Owner due",
+                "priority": 2,
+                "due_at": due,
+                "description": "Secret note with person@example.com",
+            },
+            expect_status=201,
+        ).json()["id"]
+        self.http.post(
+            "/api/tasks", json={"title": "No due", "priority": 2}, expect_status=201
+        )
+        done = self.http.post(
+            "/api/tasks",
+            json={"title": "Done due", "priority": 2, "due_at": due},
+            expect_status=201,
+        ).json()
+        self.http.post(f"/api/tasks/{done['id']}/status", json={"status": "done"})
+
+        full = self._create_feed(name="work")
+        redacted = self._create_feed(name="busy", redacted=True)
+        assert full["token"].startswith("wcf_")
+        assert redacted["token"].startswith("wcf_")
+        assert full["redacted"] is False
+        assert redacted["redacted"] is True
+        assert full["expires_at"] is None
+        assert "token" not in self.http.get("/api/me/calendar-feeds").json()[0]
+
+        feeds = self.http.get("/api/me/calendar-feeds").json()
+        assert len(feeds) == 2
+        assert {f["name"] for f in feeds} == {"work", "busy"}
+
+        renamed = self.http.patch(
+            f"/api/me/calendar-feeds/{full['id']}",
+            json={"name": "office"},
+        ).json()
+        assert renamed["name"] == "office"
+        assert renamed["redacted"] is False
+
+        guest = self.http_for(self.fresh_client())
+        ics = guest.get(f"/api/public/calendar/{full['token']}.ics")
+        assert "text/calendar" in ics.headers["content-type"]
+        body = ics.body
+        assert "BEGIN:VCALENDAR" in body
+        assert "SUMMARY:Owner due" in body
+        assert f"UID:{owned_id}@waymark" in body
+        assert f"/tasks/{owned_id}" in body
+        assert "Secret note with person@example.com" in body
+        assert "SUMMARY:No due" not in body
+        assert "SUMMARY:Done due" not in body
+
+        red_body = guest.get(f"/api/public/calendar/{redacted['token']}.ics").body
+        assert "SUMMARY:Waymark task" in red_body
+        assert "SUMMARY:Owner due" not in red_body
+        assert "person@example.com" not in red_body
+        assert f"/tasks/{owned_id}" not in red_body
+
+        guest.get(f"/api/public/calendar/{full['token']}/redacted.ics", expect_status=404)
+
+        revoked = self.http.post(f"/api/me/calendar-feeds/{full['id']}/revoke").json()
+        assert revoked["revoked_at"] is not None
+        remaining = self.http.get("/api/me/calendar-feeds").json()
+        assert len(remaining) == 1
+        assert remaining[0]["name"] == "busy"
+        guest.get(f"/api/public/calendar/{full['token']}.ics", expect_status=404)
+        guest.get(f"/api/public/calendar/{redacted['token']}.ics")
+        guest.get("/api/public/calendar/wcf_not-real.ics", expect_status=404)
+
+    def test_expired_feed_returns_404(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        self.bootstrap_owner()
+        past = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+        feed = self._create_feed(name="old", expires_at=past)
+        guest = self.http_for(self.fresh_client())
+        guest.get(f"/api/public/calendar/{feed['token']}.ics", expect_status=404)
+
+    def test_shared_task_prefixed_in_sharee_feed(self, tmp_path, monkeypatch) -> None:
+        self.boot_client(tmp_path, monkeypatch)
+        self.bootstrap_owner()
+        due = (datetime.now(UTC) + timedelta(days=3)).isoformat()
+        shared_id = self.http.post(
+            "/api/tasks",
+            json={"title": "Team deadline", "priority": 2, "due_at": due},
+            expect_status=201,
+        ).json()["id"]
+        self.invite_and_register_contact(email="alex@example.com", display_name="Alex")
+        self.http.post(
+            f"/api/tasks/{shared_id}/shares",
+            json={"email": "alex@example.com", "role": "viewer"},
+            expect_status=201,
+        )
+
+        self.logout()
+        self.login(email="alex@example.com", password=self.member_password)
+        self.http.post(
+            "/api/tasks",
+            json={"title": "Alex own", "priority": 2, "due_at": due},
+            expect_status=201,
+        )
+        full = self._create_feed(name="calendar")
+        redacted = self._create_feed(name="busy", redacted=True)
+
+        guest = self.http_for(self.fresh_client())
+        body = guest.get(f"/api/public/calendar/{full['token']}.ics").body
+        assert "SUMMARY:Alex own" in body
+        assert "SUMMARY:[Shared] Team deadline" in body
+        red = guest.get(f"/api/public/calendar/{redacted['token']}.ics").body
+        assert "SUMMARY:Alex own" not in red
+        assert "Team deadline" not in red
+        assert "SUMMARY:Waymark task" in red
+        assert "SUMMARY:[Shared] Waymark task" in red
