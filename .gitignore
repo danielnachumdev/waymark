@@ -5,6 +5,9 @@
 .windsurf/
 .github/copilot-instructions.md
 
+# OfficeKit workspace (local brand/video tooling; deliverables copied out)
+.office-kit/
+
 # Python
 .venv/
 __pycache__/

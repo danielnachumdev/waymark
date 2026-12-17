@@ -23,6 +23,7 @@ Product pitch for humans: [`README.md`](README.md). Keep marketing and “why tr
 | Images | CD on `main` pushes `ghcr.io/danielnachumdev/waymark-api` + `waymark-web` (`:latest`, `:main`, `:<sha>`) |
 | VPS deploy | [`danielnachumdev/waymark-deploy`](https://github.com/danielnachumdev/waymark-deploy) — Raft manifests only (not this repo) |
 | Secrets | Never commit tokens, keys, live DB, or operator inventory; use dummy data in fixtures/PRs |
+| README demo video | GitHub only plays `<video>` when `src` is a **user-attachments** URL; keep `assets/waymark-demo.mp4` as clone fallback. Do not call it “promo” in user-facing copy. |
 
 ## Local development (without Docker)
 
