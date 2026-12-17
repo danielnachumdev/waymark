@@ -15,9 +15,19 @@ You get:
 - Sharing and invites so more than one person (or agent owner) can operate on the same tasks
 - History, watches, webhooks, and export when you need an audit trail
 
-![Tasks list with due horizons and date sort](docs/images/tasks.png)
+<p align="center">
+  <video src="https://github.com/user-attachments/assets/3072c1f2-94bb-4a58-bae4-8e43fdad929f" controls width="900"></video>
+</p>
 
-![Task detail with description, activity, and side panel](docs/images/task-detail.png)
+<p align="center"><em><a href="assets/waymark-demo.mp4">Watch the Waymark demo</a> — humans and agents on one ledger.</em></p>
+
+<p align="center">
+  <img src="docs/images/tasks.png" alt="Tasks list with due horizons and date sort" width="900" />
+</p>
+
+<p align="center">
+  <img src="docs/images/task-detail.png" alt="Task detail with description, activity, and side panel" width="900" />
+</p>
 
 ## How it fits together
 
