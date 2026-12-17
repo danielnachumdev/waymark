@@ -8,7 +8,8 @@
     "build": "npm run check:locales && tsc -b && vite build",
     "check:locales": "node scripts/check-locale-keys.mjs",
     "lint": "oxlint",
-    "test": "node --test src/lib/*.test.mjs",
+    "test:build-refresh": "npx --yes tsx scripts/test-build-refresh.mjs",
+    "test": "node --test src/lib/*.test.mjs && npm run test:build-refresh",
     "preview": "vite preview"
   },
   "dependencies": {

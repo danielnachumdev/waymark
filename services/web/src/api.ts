@@ -1,3 +1,5 @@
+import { refreshIfStaleBuild } from './lib/buildRefresh'
+
 export type User = {
   id: number
   email: string | null
@@ -683,6 +685,12 @@ async function requestError(res: Response): Promise<never> {
   throw new Error(detail || 'Request failed')
 }
 
+function noteBuildHeader(res: Response): void {
+  void refreshIfStaleBuild(res).catch((err: unknown) => {
+    console.warn('waymark: stale-build refresh failed', err)
+  })
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     credentials: 'include',
@@ -692,6 +700,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     },
     ...init,
   })
+  noteBuildHeader(res)
   if (!res.ok) await requestError(res)
   if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
@@ -702,6 +711,7 @@ async function fetchBlob(
   fallbackFilename: string,
 ): Promise<{ blob: Blob; filename: string }> {
   const res = await fetch(path, { credentials: 'include' })
+  noteBuildHeader(res)
   if (!res.ok) await requestError(res)
   const blob = await res.blob()
   const header = res.headers.get('content-disposition')
@@ -899,6 +909,7 @@ export const api = {
       credentials: 'include',
       body,
     })
+    noteBuildHeader(res)
     if (!res.ok) await requestError(res)
     return res.json() as Promise<BackupImportResult>
   },

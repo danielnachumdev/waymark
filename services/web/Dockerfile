@@ -3,6 +3,10 @@
 FROM node:22.16.0-bookworm-slim AS build
 WORKDIR /app
 
+# Same CD SHA stamped into waymark-api → X-Waymark-Build / Vite __WAYMARK_BUILD_ID__.
+ARG WAYMARK_BUILD_ID=
+ENV WAYMARK_BUILD_ID=${WAYMARK_BUILD_ID}
+
 RUN --mount=type=cache,target=/root/.npm \
     --mount=type=bind,source=package.json,target=package.json \
     --mount=type=bind,source=package-lock.json,target=package-lock.json \
