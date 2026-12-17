@@ -16,7 +16,7 @@ You get:
 - History, watches, webhooks, and export when you need an audit trail
 
 <p align="center">
-  <video src="https://github.com/user-attachments/assets/3072c1f2-94bb-4a58-bae4-8e43fdad929f" controls width="900"></video>
+  <video src="https://github.com/user-attachments/assets/fe54bf0d-861c-405a-a6a2-38ae2ba35cd0" controls width="900"></video>
 </p>
 
 <p align="center"><em><a href="assets/waymark-demo.mp4">Watch the Waymark demo</a> — humans and agents on one ledger.</em></p>
