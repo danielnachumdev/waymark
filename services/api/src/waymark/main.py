@@ -32,6 +32,7 @@ from waymark.api import (
     webhooks_api,
 )
 from waymark.auth import AuthnMiddleware
+from waymark.build_middleware import BuildIdMiddleware, build_id_from_settings
 from waymark.config import ROOT, get_settings
 from waymark.db import database, pool_timeout_handler
 from waymark.mcp import WaymarkHostedMcp
@@ -42,6 +43,7 @@ from waymark.token_usage import TokenUsageMiddleware
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    build_id = build_id_from_settings(settings)
     hosted_mcp = WaymarkHostedMcp(settings) if settings.mcp_enabled else None
 
     @asynccontextmanager
@@ -69,6 +71,8 @@ def create_app() -> FastAPI:
     # add_middleware wraps outward: last added runs first on the request.
     # Request order: CORS → Authn → TokenUsage → RateLimit → routes
     # (principal set before usage/limit; usage sees 429 from rate limit).
+    # BuildId is innermost so CORS can expose X-Waymark-Build to the SPA.
+    app.add_middleware(BuildIdMiddleware, build_id=build_id)
     app.add_middleware(RateLimitMiddleware)
     app.add_middleware(TokenUsageMiddleware)
     app.add_middleware(AuthnMiddleware)
@@ -78,12 +82,19 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["X-Waymark-Build"],
     )
     pool_timeout_handler.register(app)
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
-        return {"status": "ok", "version": get_settings().running_version}
+        body: dict[str, str] = {
+            "status": "ok",
+            "version": get_settings().running_version,
+        }
+        if build_id:
+            body["build_id"] = build_id
+        return body
 
     app.include_router(auth_api.router)
     app.include_router(admin_storage_api.router)

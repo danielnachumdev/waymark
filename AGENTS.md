@@ -131,6 +131,17 @@ Installed PWAs (and supporting browsers) can receive Web Push. Subscriptions liv
 
 Client: Account → enable push (permission + `PushManager.subscribe`) then `POST /api/me/push/subscriptions`. Service worker (`services/web/src/sw.ts`, injectManifest) handles `push` / `notificationclick`. iOS requires Home Screen install.
 
+## Stale-bundle / SW refresh
+
+Adapted from **raft** / **tummytime** (`raftBuildId`, `buildRefresh.ts`, `BuildIdMiddleware`). CD already bakes the same git SHA as `WAYMARK_BUILD_ID` into both images (deploy combine fails on mismatch); this wires the SPA to use it.
+
+- **`WAYMARK_BUILD_ID`** = git SHA for freshness / stale-SW refresh only. **`WAYMARK_VERSION`** = human semver for Settings / `GET /api/version`. Never use a SHA as the human version.
+- CD passes `WAYMARK_BUILD_ID=<git sha>` into API + web image builds.
+- Vite bakes that id into the bundle (`__WAYMARK_BUILD_ID__`) and emits `build.json` (not precached). Local `npm run build` without the env uses a build-time id; API has no header → refresh stays inert.
+- API `BuildIdMiddleware` sends `X-Waymark-Build` on every HTTP response when a build id is set (`WAYMARK_BUILD_ID` env or `/app/WAYMARK_BUILD_ID`).
+- SPA `api.request` / blob fetches compare the header to the bundle id; on mismatch drops service workers + caches and reloads (once per served id per tab via `sessionStorage`), deferred while a dialog/field is focused.
+- Dev (`vite` / no baked id / no header): no forced refresh.
+
 ## SPA i18n
 
 UI copy lives under `services/web/src/locales/{en,he}/` (JSON namespaces registered in `services/web/src/i18n/index.ts`). Hebrew mirrors English keys; the shell flips RTL when `locale=he`.

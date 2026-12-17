@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     version_check_cache_ttl_seconds: float = 900.0
     # Baked at image build (CD). Empty → package __version__ for local dev.
     waymark_version: str = ""
+    # CD git SHA for stale-bundle / SW refresh (X-Waymark-Build). Distinct from
+    # waymark_version (human semver). Empty → no build header locally.
+    waymark_build_id: str = ""
     # Per-API-token rate limit (Bearer agents only; session users exempt).
     # In-memory sliding window — single-process; multi-worker multiplies capacity.
     rate_limit_token_enabled: bool = True
