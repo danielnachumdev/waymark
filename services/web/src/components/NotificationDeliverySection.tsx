@@ -33,7 +33,21 @@ function toggleKind(
     : [...kinds, kind]
 }
 
-export function NotificationDeliverySection() {
+type Props = {
+  id?: string
+  collapsible?: boolean
+  defaultCollapsed?: boolean
+  collapsed?: boolean
+  onCollapsedChange?: (collapsed: boolean) => void
+}
+
+export function NotificationDeliverySection({
+  id,
+  collapsible = false,
+  defaultCollapsed = false,
+  collapsed,
+  onCollapsedChange,
+}: Props = {}) {
   const { t } = useTranslation(['auth', 'inbox', 'common'])
   const toast = useToast()
   const {
@@ -87,8 +101,25 @@ export function NotificationDeliverySection() {
     })
   }
 
+  const pushMeta = !supported
+    ? t('auth:pushStatusUnsupported')
+    : permission === 'denied'
+      ? t('auth:pushStatusDenied')
+      : enabled
+        ? t('auth:pushStatusOn')
+        : t('auth:pushStatusOff')
+
   return (
-    <Section icon="bell" title={t('auth:notificationDelivery')}>
+    <Section
+      id={id}
+      icon="bell"
+      title={t('auth:notificationDelivery')}
+      meta={collapsible ? pushMeta : undefined}
+      collapsible={collapsible}
+      defaultCollapsed={defaultCollapsed}
+      collapsed={collapsed}
+      onCollapsedChange={onCollapsedChange}
+    >
       <p className="muted small notification-delivery-lead">
         {t('auth:notificationDeliveryLead')}
       </p>
