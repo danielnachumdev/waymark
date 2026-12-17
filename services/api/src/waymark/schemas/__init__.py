@@ -37,6 +37,11 @@ from waymark.schemas.invites import (
     InvitePreviewOut,
     RegisterIn,
 )
+from waymark.schemas.password_resets import (
+    PasswordResetCompleteIn,
+    PasswordResetCreatedOut,
+    PasswordResetPreviewOut,
+)
 from waymark.schemas.notifications import (
     MentionableUserOut,
     NotificationOut,
@@ -123,6 +128,9 @@ __all__ = [
     "LoginIn",
     "MentionableUserOut",
     "NotificationOut",
+    "PasswordResetCompleteIn",
+    "PasswordResetCreatedOut",
+    "PasswordResetPreviewOut",
     "RegisterIn",
     "RoleOut",
     "SavedViewCreate",

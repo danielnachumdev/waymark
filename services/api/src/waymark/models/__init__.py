@@ -7,6 +7,7 @@ from waymark.models.comment_artifact import CommentArtifact
 from waymark.models.contact_nickname import ContactNickname
 from waymark.models.membership import Membership
 from waymark.models.notification import Notification
+from waymark.models.password_reset_token import PasswordResetToken
 from waymark.models.permission import Permission
 from waymark.models.push_subscription import PushSubscription
 from waymark.models.registration_invite import RegistrationInvite
@@ -32,6 +33,7 @@ __all__ = [
     "ContactNickname",
     "Membership",
     "Notification",
+    "PasswordResetToken",
     "Permission",
     "PushSubscription",
     "RegistrationInvite",
