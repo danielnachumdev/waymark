@@ -37,11 +37,6 @@ from waymark.schemas.invites import (
     InvitePreviewOut,
     RegisterIn,
 )
-from waymark.schemas.password_resets import (
-    PasswordResetCompleteIn,
-    PasswordResetCreatedOut,
-    PasswordResetPreviewOut,
-)
 from waymark.schemas.notifications import (
     MentionableUserOut,
     NotificationOut,
@@ -49,6 +44,11 @@ from waymark.schemas.notifications import (
     TaskCommentOut,
     TaskWatchOut,
     UnreadCountOut,
+)
+from waymark.schemas.password_resets import (
+    PasswordResetCompleteIn,
+    PasswordResetCreatedOut,
+    PasswordResetPreviewOut,
 )
 from waymark.schemas.preferences import (
     UserPreferencesOut,
