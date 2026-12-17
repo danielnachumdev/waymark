@@ -9,9 +9,9 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
-    "fastapi>=0.165.2",
+    "fastapi>=0.168.0",
     "httpx>=0.29.0",
-    "icalendar>=7.3.2",
+    "icalendar>=7.3.3",
     "itsdangerous>=2.2.0",
     "mcp>=2.3.0,<3",
     "packaging>=26.4",
