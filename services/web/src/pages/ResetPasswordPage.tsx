@@ -65,10 +65,9 @@ export function ResetPasswordPage() {
         {preview && (
           <form className="stack" onSubmit={onSubmit}>
             {preview.email && (
-              <label className="field">
-                <span>{t('auth:email')}</span>
-                <input type="email" value={preview.email} readOnly />
-              </label>
+              <p className="muted small">
+                {t('auth:resetForEmail', { email: preview.email })}
+              </p>
             )}
             <label className="field">
               <span>{t('auth:password')}</span>
