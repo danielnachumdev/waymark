@@ -20,12 +20,26 @@
   letter-spacing: -0.01em;
 }
 
+.section-heading {
+  display: grid;
+  gap: 0.15rem;
+  flex: 1;
+  min-width: 0;
+}
+
 /* Mouse/touch shortcut only; the chevron button stays the keyboard control. */
 .section-toggle-title {
-  flex: 1;
   min-width: 0;
   cursor: pointer;
   user-select: none;
+}
+
+.section-meta {
+  margin: 0;
+  padding-inline-start: calc(1em + 0.5rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .card-collapsed-summary {

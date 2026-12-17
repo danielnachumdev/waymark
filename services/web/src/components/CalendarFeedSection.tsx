@@ -24,7 +24,21 @@ function fromLocalInput(value: string): string | null {
   return d.toISOString()
 }
 
-export function CalendarFeedSection() {
+type Props = {
+  id?: string
+  collapsible?: boolean
+  defaultCollapsed?: boolean
+  collapsed?: boolean
+  onCollapsedChange?: (collapsed: boolean) => void
+}
+
+export function CalendarFeedSection({
+  id,
+  collapsible = false,
+  defaultCollapsed = false,
+  collapsed,
+  onCollapsedChange,
+}: Props = {}) {
   const { t } = useTranslation(['auth', 'common'])
   const toast = useToast()
   const confirm = useConfirm()
@@ -101,8 +115,24 @@ export function CalendarFeedSection() {
     }, t('auth:calendarFeedRevokeFailed'))
   }
 
+  const feedMeta =
+    rows == null
+      ? t('common:loadingEllipsis')
+      : rows.length === 0
+        ? t('auth:calendarFeedEmptyShort')
+        : t('auth:calendarFeedStatus', { count: rows.length })
+
   return (
-    <Section icon="calendar" title={t('auth:calendarFeed')}>
+    <Section
+      id={id}
+      icon="calendar"
+      title={t('auth:calendarFeed')}
+      meta={collapsible ? feedMeta : undefined}
+      collapsible={collapsible}
+      defaultCollapsed={defaultCollapsed}
+      collapsed={collapsed}
+      onCollapsedChange={onCollapsedChange}
+    >
       <div className="stack calendar-feed-section">
         <p className="muted small">{t('auth:calendarFeedLead')}</p>
         {error && <Alert onDismiss={() => setError(null)}>{error}</Alert>}
