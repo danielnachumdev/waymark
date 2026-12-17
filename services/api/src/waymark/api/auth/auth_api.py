@@ -2,12 +2,17 @@ from fastapi import APIRouter, Response, status
 
 from waymark.api.auth.auth_service import AuthService
 from waymark.api.invites.invite_service import InviteService
+from waymark.api.password_resets import PasswordResetService
 from waymark.auth import AuthenticatedPrincipal, OptionalPrincipal
 from waymark.config import get_settings
 from waymark.db import DbSession
 from waymark.models import User
 from waymark.schemas import AuthStatusOut, BootstrapIn, LoginIn, UserOut, UserUpdate
 from waymark.schemas.invites import InvitePreviewOut, RegisterIn
+from waymark.schemas.password_resets import (
+    PasswordResetCompleteIn,
+    PasswordResetPreviewOut,
+)
 from waymark.security import session_codec
 
 
@@ -47,6 +52,18 @@ class AuthApi:
             self.preview_invite,
             methods=["GET"],
             response_model=InvitePreviewOut,
+        )
+        self.router.add_api_route(
+            "/password-reset/{token}",
+            self.preview_password_reset,
+            methods=["GET"],
+            response_model=PasswordResetPreviewOut,
+        )
+        self.router.add_api_route(
+            "/password-reset",
+            self.complete_password_reset,
+            methods=["POST"],
+            response_model=UserOut,
         )
         self.router.add_api_route(
             "/logout",
@@ -98,6 +115,20 @@ class AuthApi:
 
     def preview_invite(self, token: str, db: DbSession) -> InvitePreviewOut:
         return InviteService(db).preview(token)
+
+    def preview_password_reset(
+        self, token: str, db: DbSession
+    ) -> PasswordResetPreviewOut:
+        return PasswordResetService(db).preview(token)
+
+    def complete_password_reset(
+        self, body: PasswordResetCompleteIn, db: DbSession, response: Response
+    ) -> User:
+        user = PasswordResetService(db).complete(
+            token=body.token, password=body.password
+        )
+        self._set_session_cookie(response, user.id)
+        return user
 
     def logout(self, response: Response) -> None:
         self._clear_session_cookie(response)

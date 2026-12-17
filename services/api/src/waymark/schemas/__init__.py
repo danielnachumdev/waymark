@@ -45,6 +45,11 @@ from waymark.schemas.notifications import (
     TaskWatchOut,
     UnreadCountOut,
 )
+from waymark.schemas.password_resets import (
+    PasswordResetCompleteIn,
+    PasswordResetCreatedOut,
+    PasswordResetPreviewOut,
+)
 from waymark.schemas.preferences import (
     UserPreferencesOut,
     UserPreferencesPatch,
@@ -123,6 +128,9 @@ __all__ = [
     "LoginIn",
     "MentionableUserOut",
     "NotificationOut",
+    "PasswordResetCompleteIn",
+    "PasswordResetCreatedOut",
+    "PasswordResetPreviewOut",
     "RegisterIn",
     "RoleOut",
     "SavedViewCreate",

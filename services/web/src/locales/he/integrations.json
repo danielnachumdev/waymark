@@ -258,7 +258,11 @@
     "emptyAssignments": "עדיין אין הקצאות",
     "globalScope": "סביבת עבודה",
     "taskScope": "משימה #{{number}} {{title}}",
-    "noGlobalRole": "אין תפקיד בסביבת העבודה"
+    "noGlobalRole": "אין תפקיד בסביבת העבודה",
+    "resetPassword": "איפוס סיסמה",
+    "resetRevealTitle": "קישור לאיפוס סיסמה",
+    "resetRevealHint": "העתיקו את הקישור ושתפו אותו עם המשתמש מחוץ למערכת. הוא תקף ל־24 שעות וניתן לשימוש פעם אחת בלבד.",
+    "resetCreateFailed": "לא ניתן ליצור קישור לאיפוס סיסמה"
   },
   "usage": {
     "title": "שימוש",

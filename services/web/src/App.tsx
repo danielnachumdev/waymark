@@ -14,6 +14,7 @@ import { LoginPage } from './pages/LoginPage'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { ProgressPage } from './pages/ProgressPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { TaskDetailPage } from './pages/TaskDetailPage'
 import { TaskListPage } from './pages/TaskListPage'
 import { StoragePage } from './pages/StoragePage'
@@ -45,8 +46,10 @@ function Shell() {
   }
 
   const onRegister = location.pathname === '/register'
+  const onResetPassword = location.pathname === '/reset-password'
   if (!status?.user) {
     if (onRegister) return <RegisterPage />
+    if (onResetPassword) return <ResetPasswordPage />
     return <LoginPage />
   }
 

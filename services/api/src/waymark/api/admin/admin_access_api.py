@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, status
 from waymark.api.admin.admin_assignment_service import AdminAssignmentService
 from waymark.api.admin.admin_role_catalog_service import AdminRoleCatalogService
 from waymark.api.admin.admin_user_directory_service import AdminUserDirectoryService
+from waymark.api.password_resets import PasswordResetService
 from waymark.auth import Principal, RequirePermission
 from waymark.db import DbSession
 from waymark.schemas.admin_access import (
@@ -18,6 +19,7 @@ from waymark.schemas.admin_access import (
     AdminUserOut,
     AdminUserUpdate,
 )
+from waymark.schemas.password_resets import PasswordResetCreatedOut
 
 CanAdminUsers = Annotated[Principal, Depends(RequirePermission("users:admin"))]
 
@@ -52,6 +54,13 @@ class AdminAccessApi:
             self.update_user,
             methods=["PATCH"],
             response_model=AdminUserOut,
+        )
+        self.router.add_api_route(
+            "/users/{user_id}/password-reset",
+            self.create_password_reset,
+            methods=["POST"],
+            response_model=PasswordResetCreatedOut,
+            status_code=status.HTTP_201_CREATED,
         )
         self.router.add_api_route(
             "/roles",
@@ -123,6 +132,14 @@ class AdminAccessApi:
     ) -> AdminUserOut:
         _ = principal
         return AdminUserDirectoryService(db).update(user_id, body)
+
+    def create_password_reset(
+        self,
+        user_id: int,
+        db: DbSession,
+        principal: CanAdminUsers,
+    ) -> PasswordResetCreatedOut:
+        return PasswordResetService(db).mint(principal, user_id)
 
     def list_roles(self, db: DbSession, principal: CanAdminUsers) -> list[AdminRoleOut]:
         _ = principal

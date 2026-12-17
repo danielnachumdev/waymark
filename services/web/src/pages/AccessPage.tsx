@@ -13,6 +13,7 @@ import { Icon } from '../components/Icon'
 import { ListRow } from '../components/ListRow'
 import { PageHeader } from '../components/PageHeader'
 import { Section } from '../components/Section'
+import { SecretReveal } from '../components/SecretReveal'
 import { useConfirm } from '../lib/dialogs'
 import { formatDateTime } from '../lib/format'
 import { useToast } from '../lib/toast'
@@ -46,6 +47,7 @@ export function AccessPage({ canAdmin = false }: Props) {
 
   const [assignUserId, setAssignUserId] = useState('')
   const [assignRoleId, setAssignRoleId] = useState('')
+  const [resetPath, setResetPath] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     if (!canAdmin) {
@@ -129,6 +131,14 @@ export function AccessPage({ canAdmin = false }: Props) {
     }, t('access.userUpdateFailed'))
   }
 
+  function onResetPassword(user: AdminUser) {
+    setResetPath(null)
+    void run(async () => {
+      const created = await api.createPasswordReset(user.id)
+      setResetPath(created.reset_path)
+    }, t('access.resetCreateFailed'))
+  }
+
   async function onSaveRole() {
     if (editingRoleId == null) return
     void run(async () => {
@@ -185,6 +195,16 @@ export function AccessPage({ canAdmin = false }: Props) {
       ) : (
         <>
           <Section icon="users" title={t('access.usersTitle')} count={users.length}>
+            {resetPath && (
+              <SecretReveal
+                icon="key"
+                title={t('access.resetRevealTitle')}
+                secret={`${window.location.origin}${resetPath}`}
+                onDismiss={() => setResetPath(null)}
+              >
+                {t('access.resetRevealHint')}
+              </SecretReveal>
+            )}
             <form className="stack access-form" onSubmit={onCreateUser}>
               <label className="field">
                 <span>{t('access.email')}</span>
@@ -243,6 +263,7 @@ export function AccessPage({ canAdmin = false }: Props) {
                   user={user}
                   busy={busy}
                   onSave={onSaveUser}
+                  onResetPassword={onResetPassword}
                 />
               ))}
             </ul>
@@ -477,10 +498,12 @@ function UserRow({
   user,
   busy,
   onSave,
+  onResetPassword,
 }: {
   user: AdminUser
   busy: boolean
   onSave: (user: AdminUser, name: string) => void
+  onResetPassword: (user: AdminUser) => void
 }) {
   const { t } = useTranslation(['integrations', 'common'])
   const [editing, setEditing] = useState(false)
@@ -495,17 +518,28 @@ function UserRow({
         formatDateTime(user.created_at),
       ]}
       trailing={
-        <button
-          type="button"
-          className="btn ghost"
-          disabled={busy}
-          onClick={() => {
-            setDraft(user.display_name)
-            setEditing((value) => !value)
-          }}
-        >
-          {t('common:edit')}
-        </button>
+        <div className="actions">
+          <button
+            type="button"
+            className="btn ghost"
+            disabled={busy}
+            onClick={() => onResetPassword(user)}
+          >
+            <Icon name="key" />
+            {t('access.resetPassword')}
+          </button>
+          <button
+            type="button"
+            className="btn ghost"
+            disabled={busy}
+            onClick={() => {
+              setDraft(user.display_name)
+              setEditing((value) => !value)
+            }}
+          >
+            {t('common:edit')}
+          </button>
+        </div>
       }
       detail={
         editing ? (

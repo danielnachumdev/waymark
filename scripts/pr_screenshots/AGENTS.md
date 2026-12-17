@@ -4,6 +4,8 @@ PII-safe local seed + `agent-browser` SPA screenshots for **UI PR Proof**. Dummy
 
 ## Agent rule (required)
 
+**Any PR that changes SPA UI must ship Proof screenshots** (light + dark of the changed surfaces). Do this as part of opening/finishing the PR — do not wait to be asked. Skip only when the PR has no UI delta (pure API/docs/CI).
+
 **Do not capture or attach every demo route.** Choose only the SPA surfaces this PR changes (or that prove the bugfix). A new page → `--shots that-page` (and `--extra` if it is not in the built-in catalog yet). A small UI tweak on task detail → `--shots task-detail`, not the whole app.
 
 Attach those selected PNGs into the **PR description** Proof section via `attach_to_pr.sh` (`gh pr edit --attach`). **Never** use `gh pr comment --attach` for Proof screenshots.

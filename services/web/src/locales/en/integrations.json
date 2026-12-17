@@ -254,7 +254,11 @@
     "emptyAssignments": "No assignments yet",
     "globalScope": "Workspace",
     "taskScope": "Task #{{number}} {{title}}",
-    "noGlobalRole": "No workspace role"
+    "noGlobalRole": "No workspace role",
+    "resetPassword": "Reset password",
+    "resetRevealTitle": "Password reset link",
+    "resetRevealHint": "Copy this link and share it with the user out of band. It expires in 24 hours and can only be used once.",
+    "resetCreateFailed": "Could not create password reset link"
   },
   "usage": {
     "title": "Usage",

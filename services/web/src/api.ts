@@ -32,6 +32,21 @@ export type InvitePreview = {
   expires_at: string
 }
 
+export type PasswordResetCreated = {
+  id: number
+  user_id: number
+  expires_at: string
+  created_at: string
+  token: string
+  reset_path: string
+}
+
+export type PasswordResetPreview = {
+  valid: boolean
+  email: string | null
+  expires_at: string
+}
+
 export type CalendarFeed = {
   id: number
   name: string
@@ -792,6 +807,15 @@ export const api = {
     request<User>('/api/auth/register', { method: 'POST', body: JSON.stringify(body) }),
   previewInvite: (token: string) =>
     request<InvitePreview>(`/api/auth/invites/${encodeURIComponent(token)}`),
+  previewPasswordReset: (token: string) =>
+    request<PasswordResetPreview>(
+      `/api/auth/password-reset/${encodeURIComponent(token)}`,
+    ),
+  completePasswordReset: (body: { token: string; password: string }) =>
+    request<User>('/api/auth/password-reset', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
   updateMe: (body: { display_name: string }) =>
     request<User>('/api/auth/me', { method: 'PATCH', body: JSON.stringify(body) }),
@@ -827,6 +851,10 @@ export const api = {
     request<AdminUser>(`/api/admin/users/${userId}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
+    }),
+  createPasswordReset: (userId: number) =>
+    request<PasswordResetCreated>(`/api/admin/users/${userId}/password-reset`, {
+      method: 'POST',
     }),
   listAdminRoles: () => request<AdminRole[]>('/api/admin/roles'),
   createAdminRole: (body: {
