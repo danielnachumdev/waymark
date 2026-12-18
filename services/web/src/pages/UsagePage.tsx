@@ -98,6 +98,10 @@ export function UsagePage({ canAdmin = false }: Props) {
               value={usage.api_requests_in_window}
             />
             <StatCard
+              label={t('usage.mcpCalls')}
+              value={usage.mcp_calls_in_window}
+            />
+            <StatCard
               label={t('usage.completions')}
               value={usage.completions_in_window}
             />
@@ -116,6 +120,11 @@ export function UsagePage({ canAdmin = false }: Props) {
             <p className="muted small">{t('usage.requestsByDay')}</p>
             <Sparkline
               points={usage.requests_by_day}
+              emptyLabel={t('usage.chartEmpty')}
+            />
+            <p className="muted small">{t('usage.mcpCallsByDay')}</p>
+            <Sparkline
+              points={usage.mcp_calls_by_day}
               emptyLabel={t('usage.chartEmpty')}
             />
             <p className="muted small">{t('usage.actorMix')}</p>
@@ -172,6 +181,29 @@ export function UsagePage({ canAdmin = false }: Props) {
                     icon="activity"
                     title={`${row.method} ${row.path}`}
                     meta={[t('usage.requestCount', { count: row.count })]}
+                  />
+                ))}
+              </ul>
+            )}
+          </Section>
+
+          <Section icon="webhook" title={t('usage.mcpTitle')}>
+            <SegmentedBar
+              segments={bars(usage.mcp_status_mix, (key) => t(`usage.status.${key}`))}
+              emptyLabel={t('usage.chartEmpty')}
+            />
+            {usage.mcp_top_tools.length === 0 ? (
+              <EmptyState icon="webhook" title={t('usage.noMcpTraffic')}>
+                {t('usage.noMcpTrafficHint')}
+              </EmptyState>
+            ) : (
+              <ul className="card list">
+                {usage.mcp_top_tools.map((row) => (
+                  <ListRow
+                    key={row.key}
+                    icon="activity"
+                    title={row.key}
+                    meta={[t('usage.callCount', { count: row.count })]}
                   />
                 ))}
               </ul>

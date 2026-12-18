@@ -6,6 +6,15 @@ from typing import Any
 from fastapi import HTTPException
 from pydantic import BaseModel, ValidationError
 
+from waymark.mcp.mcp_tool_usage_recorder import McpToolUsageRecorder
+
+
+def run_tool(name: str, fn: Callable[[], Any]) -> Any:
+    """Run a tool, map errors, and record anonymized usage."""
+    result = call_or_error(fn)
+    McpToolUsageRecorder().record_result(name, result)
+    return result
+
 
 def call_or_error(fn: Callable[[], Any]) -> Any:
     try:

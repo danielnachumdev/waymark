@@ -1,11 +1,15 @@
 import json
 from datetime import UTC, datetime, timedelta
 
+from mcp.server.auth.middleware.auth_context import auth_context_var
+from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
+from mcp.server.auth.provider import AccessToken
 from sqlalchemy import select
 
 from tests.unit.base import ApiTestCase
 from waymark.api.admin.admin_path_anonymizer import AdminPathAnonymizer
 from waymark.db import database
+from waymark.mcp.tools.meta import MetaTools
 from waymark.models import Task
 
 FORBIDDEN_KEYS = {
@@ -61,6 +65,9 @@ class TestAdminUsage(ApiTestCase):
         assert body["tasks_total"] >= 1
         assert body["comments_in_window"] >= 1
         assert body["events_in_window"] >= 1
+        assert body["mcp_calls_in_window"] == 0
+        assert body["mcp_top_tools"] == []
+        assert len(body["mcp_calls_by_day"]) == 7
         dumped = json.dumps(body)
         assert "ops@example.com" not in dumped
         assert "Secret launch plan" not in dumped
@@ -101,6 +108,40 @@ class TestAdminUsage(ApiTestCase):
         body = self.http.get("/api/admin/usage?window_days=7").json()
         assert body["claims_active"] == 1
         assert body["claims_expired"] == 1
+
+    def test_admin_usage_includes_anonymized_mcp_tools(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        owner = self.boot_owner(tmp_path, monkeypatch)
+        raw, token_id = self.mint_api_token(user_id=owner["id"], name="mcp-usage")
+        access = AccessToken(
+            token=raw,
+            client_id=f"waymark-token:{token_id}",
+            scopes=[],
+            claims={
+                "token_id": token_id,
+                "user_id": owner["id"],
+                "email": owner["email"],
+            },
+        )
+        auth_context_var.set(AuthenticatedUser(access))
+        try:
+            who = MetaTools().whoami()
+            assert who.get("error") is not True
+            MetaTools().whoami()
+        finally:
+            auth_context_var.set(None)
+
+        body = self.http.get("/api/admin/usage?window_days=7").json()
+        assert body["mcp_calls_in_window"] == 2
+        assert body["mcp_top_tools"][0]["key"] == "whoami"
+        assert body["mcp_top_tools"][0]["count"] == 2
+        assert any(row["key"] == "2xx" and row["count"] == 2 for row in body["mcp_status_mix"])
+        dumped = json.dumps(body)
+        assert "mcp-usage" not in dumped
+        assert owner["email"] not in dumped
+        leaked = FORBIDDEN_KEYS.intersection(_walk_keys(body))
+        assert not leaked, leaked
 
 
 def test_path_anonymizer_strips_ids() -> None:

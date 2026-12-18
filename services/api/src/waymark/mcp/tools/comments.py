@@ -6,7 +6,7 @@ from mcp.server.mcpserver import MCPServer
 
 from waymark.api.task_comments.task_comment_service import TaskCommentService
 from waymark.mcp.principal_session import PrincipalSession, with_principal
-from waymark.mcp.tool_errors import call_or_error, dump_model, wrap_list
+from waymark.mcp.tool_errors import dump_model, run_tool, wrap_list
 from waymark.schemas.notifications import TaskCommentIn
 
 
@@ -47,7 +47,7 @@ class CommentTools:
             )
             return wrap_list(dump_model(rows))
 
-        return call_or_error(lambda: with_principal("tasks:read", run))
+        return run_tool("list_comments", lambda: with_principal("tasks:read", run))
 
     def add_comment(self, task_id: str, body: str) -> Any:
         def run(session: PrincipalSession) -> Any:
@@ -57,7 +57,7 @@ class CommentTools:
                 )
             )
 
-        return call_or_error(lambda: with_principal("tasks:comment", run))
+        return run_tool("add_comment", lambda: with_principal("tasks:comment", run))
 
     def update_comment(self, task_id: str, comment_id: int, body: str) -> Any:
         def run(session: PrincipalSession) -> Any:
@@ -70,7 +70,7 @@ class CommentTools:
                 )
             )
 
-        return call_or_error(lambda: with_principal("tasks:comment", run))
+        return run_tool("update_comment", lambda: with_principal("tasks:comment", run))
 
     def delete_comment(self, task_id: str, comment_id: int) -> Any:
         def run(session: PrincipalSession) -> Any:
@@ -79,4 +79,4 @@ class CommentTools:
             )
             return {"ok": True}
 
-        return call_or_error(lambda: with_principal("tasks:comment", run))
+        return run_tool("delete_comment", lambda: with_principal("tasks:comment", run))

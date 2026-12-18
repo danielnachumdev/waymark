@@ -301,6 +301,10 @@ export type AdminUsage = {
   api_status_mix: UsageCount[]
   api_top_paths: { method: string; path: string; count: number }[]
   requests_by_day: DayCount[]
+  mcp_calls_in_window: number
+  mcp_status_mix: UsageCount[]
+  mcp_top_tools: UsageCount[]
+  mcp_calls_by_day: DayCount[]
   completions_by_day: DayCount[]
   artifacts_count: number
   artifact_bytes: number

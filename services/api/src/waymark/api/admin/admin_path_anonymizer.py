@@ -53,6 +53,7 @@ _STATIC = frozenset(
         "revoke",
         "external",
         "public",
+        "mcp",
     }
 )
 

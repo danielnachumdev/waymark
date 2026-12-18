@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from waymark.api.admin.admin_path_anonymizer import AdminPathAnonymizer
 from waymark.api.admin.admin_usage_gateway import AdminUsageGateway
-from waymark.models import ApiTokenRequestLog, TaskEvent
+from waymark.models import ApiTokenRequestLog, McpToolCallLog, TaskEvent
 from waymark.schemas.admin_usage import (
     AdminUsageOut,
     UsageCountOut,
@@ -16,6 +16,7 @@ from waymark.schemas.admin_usage import (
 
 _TOP_PATHS = 8
 _TOP_EVENTS = 12
+_TOP_TOOLS = 8
 
 
 class AdminUsageService:
@@ -30,7 +31,8 @@ class AdminUsageService:
         now = datetime.now(UTC)
         since = now - timedelta(days=days)
         events = self._gateway.events_in_window(since)
-        logs = self._gateway.request_logs_in_window(since)
+        logs = self._api_request_logs(self._gateway.request_logs_in_window(since))
+        mcp_logs = self._gateway.mcp_tool_logs_in_window(since)
         global_m, task_m = self._gateway.membership_counts_by_scope()
         active_tokens, revoked_tokens = self._gateway.token_counts()
         tasks_total, tasks_archived = self._gateway.task_totals()
@@ -71,6 +73,12 @@ class AdminUsageService:
             requests_by_day=self._day_series(
                 [row.created_at for row in logs], days=days, now=now
             ),
+            mcp_calls_in_window=len(mcp_logs),
+            mcp_status_mix=self._mcp_status_mix(mcp_logs),
+            mcp_top_tools=self._top_tools(mcp_logs),
+            mcp_calls_by_day=self._day_series(
+                [row.created_at for row in mcp_logs], days=days, now=now
+            ),
             completions_by_day=self._day_series(
                 [ts for ts in self._gateway.completion_times(since)],
                 days=days,
@@ -108,6 +116,11 @@ class AdminUsageService:
         order = ("2xx", "3xx", "4xx", "5xx", "other")
         return [UsageCountOut(key=key, count=buckets[key]) for key in order]
 
+    def _mcp_status_mix(self, logs: list[McpToolCallLog]) -> list[UsageCountOut]:
+        buckets = Counter(self._status_class(row.status_code) for row in logs)
+        order = ("2xx", "3xx", "4xx", "5xx", "other")
+        return [UsageCountOut(key=key, count=buckets[key]) for key in order]
+
     def _top_paths(self, logs: list[ApiTokenRequestLog]) -> list[UsagePathCountOut]:
         counts: Counter[tuple[str, str]] = Counter()
         for row in logs:
@@ -117,6 +130,25 @@ class AdminUsageService:
             UsagePathCountOut(method=method, path=path, count=count)
             for (method, path), count in ranked[:_TOP_PATHS]
         ]
+
+    def _top_tools(self, logs: list[McpToolCallLog]) -> list[UsageCountOut]:
+        counts = Counter(row.tool_name for row in logs)
+        ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+        return [
+            UsageCountOut(key=name, count=count)
+            for name, count in ranked[:_TOP_TOOLS]
+        ]
+
+    @staticmethod
+    def _api_request_logs(
+        logs: list[ApiTokenRequestLog],
+    ) -> list[ApiTokenRequestLog]:
+        return [row for row in logs if not AdminUsageService._is_mcp_path(row.path)]
+
+    @staticmethod
+    def _is_mcp_path(path: str) -> bool:
+        cleaned = (path or "").split("?", 1)[0]
+        return cleaned == "/mcp" or cleaned.startswith("/mcp/")
 
     def _day_series(
         self, stamps: list[datetime], *, days: int, now: datetime

@@ -5,7 +5,7 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 
 from waymark.mcp.principal_session import with_principal
-from waymark.mcp.tool_errors import call_or_error
+from waymark.mcp.tool_errors import run_tool
 
 
 class MetaTools:
@@ -17,7 +17,8 @@ class MetaTools:
         )
 
     def whoami(self) -> Any:
-        return call_or_error(
+        return run_tool(
+            "whoami",
             lambda: with_principal(
                 None,
                 lambda s: {
@@ -25,5 +26,5 @@ class MetaTools:
                     "email": s.principal.user.email,
                     "display_name": s.principal.user.display_name,
                 },
-            )
+            ),
         )
