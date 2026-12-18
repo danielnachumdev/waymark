@@ -8,7 +8,7 @@ from mcp.server.mcpserver import MCPServer
 from waymark.api.tasks.task_response_mapper import TaskResponseMapper
 from waymark.artifacts.artifact_service import ArtifactService
 from waymark.mcp.principal_session import PrincipalSession, with_principal
-from waymark.mcp.tool_errors import call_or_error, dump_model, wrap_list
+from waymark.mcp.tool_errors import dump_model, run_tool, wrap_list
 from waymark.schemas import ArtifactCreate
 
 
@@ -65,7 +65,7 @@ class ArtifactTools:
                 ]
             )
 
-        return call_or_error(lambda: with_principal("tasks:read", run))
+        return run_tool("list_artifacts", lambda: with_principal("tasks:read", run))
 
     def create_artifact(
         self,
@@ -91,7 +91,9 @@ class ArtifactTools:
                 mapper.artifact_out(artifact, can_modify=True)
             )
 
-        return call_or_error(lambda: with_principal("artifacts:write", run))
+        return run_tool(
+            "create_artifact", lambda: with_principal("artifacts:write", run)
+        )
 
     def get_artifact(self, task_id: str, artifact_id: int) -> Any:
         def run(session: PrincipalSession) -> Any:
@@ -107,7 +109,7 @@ class ArtifactTools:
                 )
             )
 
-        return call_or_error(lambda: with_principal("tasks:read", run))
+        return run_tool("get_artifact", lambda: with_principal("tasks:read", run))
 
     def get_artifact_content(self, task_id: str, artifact_id: int) -> Any:
         def run(session: PrincipalSession) -> Any:
@@ -120,4 +122,7 @@ class ArtifactTools:
                 "body_base64": base64.b64encode(content.data).decode("ascii"),
             }
 
-        return call_or_error(lambda: with_principal("tasks:read", run))
+        return run_tool(
+            "get_artifact_content", lambda: with_principal("tasks:read", run)
+        )
+

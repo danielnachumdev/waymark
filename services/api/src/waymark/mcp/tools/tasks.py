@@ -6,7 +6,7 @@ from mcp.server.mcpserver import MCPServer
 
 from waymark.api.tasks.task_service import TaskService
 from waymark.mcp.principal_session import PrincipalSession, with_principal
-from waymark.mcp.tool_errors import call_or_error, dump_model, wrap_list
+from waymark.mcp.tool_errors import dump_model, run_tool, wrap_list
 from waymark.schemas import TaskCreate, TaskReorder, TaskStatusIn, TaskUpdate
 
 
@@ -81,7 +81,7 @@ class TaskTools:
             )
             return wrap_list(dump_model(rows))
 
-        return call_or_error(lambda: with_principal("tasks:read", run))
+        return run_tool("list_tasks", lambda: with_principal("tasks:read", run))
 
     def list_inbox(self) -> Any:
         def run(session: PrincipalSession) -> Any:
@@ -93,13 +93,13 @@ class TaskTools:
             )
             return wrap_list(dump_model(rows))
 
-        return call_or_error(lambda: with_principal("tasks:read", run))
+        return run_tool("list_inbox", lambda: with_principal("tasks:read", run))
 
     def get_task(self, task_id: str) -> Any:
         def run(session: PrincipalSession) -> Any:
             return dump_model(TaskService(session.db).get_detail(session.principal, task_id))
 
-        return call_or_error(lambda: with_principal("tasks:read", run))
+        return run_tool("get_task", lambda: with_principal("tasks:read", run))
 
     def create_task(
         self,
@@ -122,7 +122,7 @@ class TaskTools:
             task, _created = TaskService(session.db).create(session.principal, body)
             return dump_model(task)
 
-        return call_or_error(lambda: with_principal("tasks:write", run))
+        return run_tool("create_task", lambda: with_principal("tasks:write", run))
 
     def update_task(
         self,
@@ -149,7 +149,7 @@ class TaskTools:
                 TaskService(session.db).update(session.principal, task_id, body)
             )
 
-        return call_or_error(lambda: with_principal("tasks:write", run))
+        return run_tool("update_task", lambda: with_principal("tasks:write", run))
 
     def set_task_status(self, task_id: str, status: str) -> Any:
         def run(session: PrincipalSession) -> Any:
@@ -158,7 +158,7 @@ class TaskTools:
                 TaskService(session.db).set_status(session.principal, task_id, body)
             )
 
-        return call_or_error(lambda: with_principal("tasks:write", run))
+        return run_tool("set_task_status", lambda: with_principal("tasks:write", run))
 
     def reorder_task(
         self,
@@ -175,4 +175,4 @@ class TaskTools:
                 TaskService(session.db).reorder(session.principal, task_id, body)
             )
 
-        return call_or_error(lambda: with_principal("tasks:write", run))
+        return run_tool("reorder_task", lambda: with_principal("tasks:write", run))

@@ -75,7 +75,7 @@ Create file artifacts via JSON with `content_base64`. Content streams through `G
 - **Invites:** after bootstrap, registration is invite-only (`users:admin` mints links). Invites do not grant collaboration; optional `with_collaborator_request` creates a pending collaborator request on register.
 - **Collaborators:** explicit request-by-exact-email + accept (`/api/me/collaborators`). Share/add to a task only with accepted collaborators. Mentions/tags are limited to people already on that task; email is shown only when the viewer is an accepted collaborator of that user. Removing a collaborator does not revoke existing task shares.
 - **Admin access:** `/access` (`users:admin`) lists/creates users, custom roles, and global memberships. System roles are immutable. Last `users:admin` holder and a user’s last global role cannot be removed. Task shares stay on the task.
-- **Admin usage:** `GET /api/admin/usage` and `/usage` show instance-wide anonymized counts (no names, emails, token names, task titles, IPs, or user agents).
+- **Admin usage:** `GET /api/admin/usage` and `/usage` show instance-wide anonymized counts (no names, emails, token names, task titles, IPs, or user agents). REST Bearer traffic comes from `api_token_request_logs` (paths under `/mcp` excluded). Hosted MCP tool calls are logged separately in `mcp_tool_call_logs` (tool name + status only; same retention env as token usage) and shown as MCP traffic on `/usage`.
 
 ## Rate limiting
 

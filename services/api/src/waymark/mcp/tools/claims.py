@@ -6,7 +6,7 @@ from mcp.server.mcpserver import MCPServer
 
 from waymark.api.tasks.task_service import TaskService
 from waymark.mcp.principal_session import PrincipalSession, with_principal
-from waymark.mcp.tool_errors import call_or_error, dump_model
+from waymark.mcp.tool_errors import dump_model, run_tool
 from waymark.schemas import TaskClaimIn
 
 
@@ -40,7 +40,7 @@ class ClaimTools:
                 TaskService(session.db).claim(session.principal, task_id, body)
             )
 
-        return call_or_error(lambda: with_principal("tasks:claim", run))
+        return run_tool("claim_task", lambda: with_principal("tasks:claim", run))
 
     def heartbeat_task(
         self, task_id: str, lease_seconds: int | None = None
@@ -55,7 +55,7 @@ class ClaimTools:
                 TaskService(session.db).heartbeat(session.principal, task_id, body)
             )
 
-        return call_or_error(lambda: with_principal("tasks:claim", run))
+        return run_tool("heartbeat_task", lambda: with_principal("tasks:claim", run))
 
     def release_task(self, task_id: str) -> Any:
         def run(session: PrincipalSession) -> Any:
@@ -63,4 +63,4 @@ class ClaimTools:
                 TaskService(session.db).release(session.principal, task_id)
             )
 
-        return call_or_error(lambda: with_principal("tasks:claim", run))
+        return run_tool("release_task", lambda: with_principal("tasks:claim", run))

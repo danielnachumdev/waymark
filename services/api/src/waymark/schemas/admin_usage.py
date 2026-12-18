@@ -61,6 +61,10 @@ class AdminUsageOut(BaseModel):
     api_status_mix: list[UsageCountOut]
     api_top_paths: list[UsagePathCountOut]
     requests_by_day: list[UsageDayCountOut]
+    mcp_calls_in_window: int
+    mcp_status_mix: list[UsageCountOut]
+    mcp_top_tools: list[UsageCountOut]
+    mcp_calls_by_day: list[UsageDayCountOut]
     completions_by_day: list[UsageDayCountOut]
     artifacts_count: int
     artifact_bytes: int

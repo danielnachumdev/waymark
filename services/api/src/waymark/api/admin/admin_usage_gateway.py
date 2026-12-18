@@ -7,6 +7,7 @@ from waymark.models import (
     ApiToken,
     ApiTokenRequestLog,
     Artifact,
+    McpToolCallLog,
     Membership,
     PushSubscription,
     RegistrationInvite,
@@ -142,6 +143,13 @@ class AdminUsageGateway:
         return list(
             self._db.scalars(
                 select(ApiTokenRequestLog).where(ApiTokenRequestLog.created_at >= since)
+            ).all()
+        )
+
+    def mcp_tool_logs_in_window(self, since: datetime) -> list[McpToolCallLog]:
+        return list(
+            self._db.scalars(
+                select(McpToolCallLog).where(McpToolCallLog.created_at >= since)
             ).all()
         )
 

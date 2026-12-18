@@ -5,6 +5,7 @@ from waymark.models.calendar_feed import CalendarFeed
 from waymark.models.collaborator_request import CollaboratorRequest
 from waymark.models.comment_artifact import CommentArtifact
 from waymark.models.contact_nickname import ContactNickname
+from waymark.models.mcp_tool_call_log import McpToolCallLog
 from waymark.models.membership import Membership
 from waymark.models.notification import Notification
 from waymark.models.password_reset_token import PasswordResetToken
@@ -31,6 +32,7 @@ __all__ = [
     "CollaboratorRequest",
     "CommentArtifact",
     "ContactNickname",
+    "McpToolCallLog",
     "Membership",
     "Notification",
     "PasswordResetToken",
