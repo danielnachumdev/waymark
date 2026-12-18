@@ -9,7 +9,7 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
-    "fastapi>=0.168.0",
+    "fastapi>=0.168.1",
     "httpx>=0.29.0",
     "icalendar>=7.3.3",
     "itsdangerous>=2.2.0",
@@ -20,7 +20,7 @@ dependencies = [
     "python-multipart>=0.0.34",
     "pywebpush>=2.5.0",
     "sqlalchemy>=2.1.10",
-    "uvicorn[standard]>=0.56.0",
+    "uvicorn[standard]>=0.57.0",
 ]
 
 [project.optional-dependencies]
