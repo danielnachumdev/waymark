@@ -39,6 +39,13 @@ skills:
       description: >-
         Batch many user decisions through a local web UI instead of chat
         tables (accept / decline / defer)
+  - id: pr-screenshots
+    type: github
+    def:
+      repo: danielnachumdev/skills@pr-screenshots
+      description: >-
+        Capture PII-safe light and dark UI PR Proof screenshots from a
+        repo-local profile and attach them to the pull request body
   - id: writing-python
     type: github
     def:
