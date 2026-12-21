@@ -25,6 +25,7 @@ import os
 import sys
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from http.cookiejar import CookieJar
 from pathlib import Path
 from typing import Any
@@ -49,6 +50,9 @@ DEMO_TASKS: list[dict[str, Any]] = [
         "description": "Fabricated backlog item for SPA screenshots. No real operators.",
         "priority": 2,
         "status": "in_progress",
+        "due_in_days": 0,
+        "due_horizon": "today",
+        "unread": True,
     },
     {
         "external_id": "demo:ship-artifacts",
@@ -56,6 +60,8 @@ DEMO_TASKS: list[dict[str, Any]] = [
         "description": "Demo task with text + link artifacts for the Artifacts page.",
         "priority": 3,
         "status": "backlog",
+        "due_in_days": 1,
+        "due_horizon": "tomorrow",
         "artifacts": [
             {
                 "kind": "text",
@@ -113,6 +119,8 @@ DEMO_TASKS: list[dict[str, Any]] = [
         "priority": 1,
         "status": "blocked",
         "status_reason": "Waiting on ACME API credentials",
+        "due_in_days": -1,
+        "due_horizon": "exact",
     },
     {
         "external_id": "demo:on-hold-budget",
@@ -159,6 +167,8 @@ DEMO_TASKS: list[dict[str, Any]] = [
         "description": "Hierarchy parent for flat-queue parent-chip screenshots.",
         "priority": 3,
         "status": "backlog",
+        "due_in_days": 6,
+        "due_horizon": "week",
     },
     {
         "external_id": "demo:subtask-prep",
@@ -166,6 +176,9 @@ DEMO_TASKS: list[dict[str, Any]] = [
         "description": "Child task ordered in the global queue; shows parent chip on Tasks.",
         "priority": 2,
         "status": "in_progress",
+        "due_in_days": 0,
+        "due_horizon": "today",
+        "unread": True,
         "parent_external_id": "demo:parent-outline",
         # Place before triage so the flat list shows a child ahead of an unrelated root.
         "reorder_before_external_id": "demo:triage-inbox",
@@ -293,6 +306,13 @@ def ensure_invitee(client: ApiClient) -> dict[str, Any]:
     return user
 
 
+def due_iso(days: int) -> str:
+    when = datetime.now(timezone.utc).replace(
+        hour=12, minute=0, second=0, microsecond=0
+    ) + timedelta(days=days)
+    return when.isoformat().replace("+00:00", "Z")
+
+
 def ensure_task(
     client: ApiClient,
     spec: dict[str, Any],
@@ -307,7 +327,11 @@ def ensure_task(
     }
     if parent_id is not None:
         payload["parent_task_id"] = parent_id
+    if spec.get("due_in_days") is not None:
+        payload["due_at"] = due_iso(int(spec["due_in_days"]))
+        payload["due_horizon"] = spec.get("due_horizon", "exact")
     task = client.request("POST", "/api/tasks", payload)
+    task = ensure_due(client, task, spec)
     desired = spec.get("status")
     reason = spec.get("status_reason")
     needs_status = desired and task.get("status") != desired
@@ -318,7 +342,27 @@ def ensure_task(
             body["reason"] = reason
         client.request("POST", f"/api/tasks/{task['id']}/status", body)
         task = client.request("GET", f"/api/tasks/{task['id']}")["task"]
+    if spec.get("unread"):
+        client.request("POST", f"/api/tasks/{task['id']}/unread")
     return task
+
+
+def ensure_due(
+    client: ApiClient, task: dict[str, Any], spec: dict[str, Any]
+) -> dict[str, Any]:
+    if spec.get("due_in_days") is None:
+        return task
+    due_at = due_iso(int(spec["due_in_days"]))
+    horizon = spec.get("due_horizon", "exact")
+    if task.get("due_horizon") == horizon and (task.get("due_at") or "").startswith(
+        due_at[:10]
+    ):
+        return task
+    return client.request(
+        "PATCH",
+        f"/api/tasks/{task['id']}",
+        {"due_at": due_at, "due_horizon": horizon},
+    )
 
 
 def ensure_artifacts(client: ApiClient, task_id: str, artifacts: list[dict[str, Any]]) -> None:
@@ -385,6 +429,15 @@ def ensure_share(client: ApiClient, task_id: str, email: str, role: str) -> None
     print(f"  + shared with {email} as {role}")
 
 
+def ensure_prefs(client: ApiClient) -> None:
+    """English + light + date sort so list horizons stay predictable."""
+    client.request(
+        "PATCH",
+        "/api/me/preferences",
+        {"theme": "light", "locale": "en", "task_sort_mode": "date"},
+    )
+
+
 def ensure_comment(client: ApiClient, task_id: str, body: str) -> None:
     comments = client.request("GET", f"/api/tasks/{task_id}/comments")
     if any(c.get("body") == body for c in comments):
@@ -411,6 +464,7 @@ def main() -> None:
         "/api/auth/login",
         {"email": OWNER_EMAIL, "password": OWNER_PASSWORD},
     )
+    ensure_prefs(client)
     ensure_collaborator(client, INVITEE_EMAIL)
 
     tasks_out: dict[str, str] = {}
@@ -460,6 +514,7 @@ def main() -> None:
         "invitee_id": invitee.get("id"),
         "tasks": tasks_out,
         "detail_task_id": detail_id,
+        "db_path": os.environ.get("WAYMARK_DEMO_DB", ""),
         "note": "Fabricated demo data only — not for production.",
     }
     STATE_PATH.parent.mkdir(parents=True, exist_ok=True)

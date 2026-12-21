@@ -3,6 +3,7 @@
 #
 # Usage:
 #   scripts/pr_screenshots/attach_to_pr.sh PR_NUMBER IMAGE [IMAGE ...]
+#   scripts/pr_screenshots/attach_to_pr.sh PR_NUMBER --manifest /tmp/waymark-pr-proof/manifest.txt
 #   IMAGE may be path or 'path#Alt text'
 #
 # Example (only the surfaces this PR changed):
@@ -18,6 +19,15 @@ set -euo pipefail
 
 PR=${1:?usage: attach_to_pr.sh PR_NUMBER IMAGE [IMAGE ...]}
 shift
+if [[ "${1:-}" == "--manifest" ]]; then
+  MANIFEST=${2:?--manifest needs a file}
+  if [[ ! -f "$MANIFEST" ]]; then
+    echo "missing manifest: $MANIFEST" >&2
+    exit 1
+  fi
+  mapfile -t MANIFEST_SPECS < <(grep -v '^[[:space:]]*$' "$MANIFEST")
+  set -- "${MANIFEST_SPECS[@]}"
+fi
 if [[ $# -eq 0 ]]; then
   echo "usage: attach_to_pr.sh PR_NUMBER IMAGE [IMAGE ...]" >&2
   echo "Pass explicit files (path or path#Alt). Do not attach every demo shot." >&2
@@ -48,6 +58,11 @@ for spec in "$@"; do
     exit 1
   fi
   base=$(basename "$path")
+  if [[ -e "$STAGING/$base" ]]; then
+    echo "duplicate screenshot basename: $base" >&2
+    echo "Rename before/after files uniquely, or capture with proof.sh which prefixes labels." >&2
+    exit 1
+  fi
   cp -f "$path" "$STAGING/$base"
   ATTACH_ARGS+=(--attach "$STAGING/$base#$alt")
   printf '%s\t%s\n' "$alt" "$base" >>"$IMAGES_FILE"
@@ -126,5 +141,24 @@ PY
 
 echo "Updating PR #$PR description with $(wc -l <"$IMAGES_FILE") screenshot(s) via gh pr edit --attach"
 gh pr edit "$PR" --body-file "$BODY_FILE" "${ATTACH_ARGS[@]}"
+
+# GitHub rewrites ./file.png to user-attachments URLs and can leave the relative line behind.
+gh pr view "$PR" --json body --jq '.body // ""' >"$STAGING/after.md"
+python3 - "$STAGING/after.md" "$STAGING/cleaned.md" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+src = Path(sys.argv[1]).read_text(encoding="utf-8")
+kept = []
+for line in src.splitlines():
+    if re.match(r"!\[[^\]]*\]\(\./[^)]+\)$", line.strip()):
+        continue
+    kept.append(line)
+Path(sys.argv[2]).write_text("\n".join(kept).rstrip() + "\n", encoding="utf-8")
+PY
+if ! cmp -s "$STAGING/after.md" "$STAGING/cleaned.md"; then
+  gh pr edit "$PR" --body-file "$STAGING/cleaned.md"
+fi
 
 echo "Done. Screenshots are in the PR body Proof section (user-attachments URLs)."
