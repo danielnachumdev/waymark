@@ -1,0 +1,141 @@
+name: waymark
+
+urls:
+  web_env: WAYMARK_WEB_URL
+  api_env: WAYMARK_API_URL
+  web_default: http://127.0.0.1:5173
+  api_default: http://127.0.0.1:8000
+  web_health: /
+  api_health: /api/health
+
+auth:
+  mode: form
+  login_path: /
+  email_default: ops@example.com
+  password_default: password1234
+  email_env: WAYMARK_DEMO_EMAIL
+  password_env: WAYMARK_DEMO_PASSWORD
+  email_selector: "input[type=email]"
+  password_selector: "input[type=password]"
+  submit_selector: "button[type=submit]"
+
+theme:
+  storage_key: waymark.theme
+  locale_key: waymark.locale
+  locales: [en, he]
+  default: [light, dark]
+  preferences:
+    path: /api/me/preferences
+    method: PATCH
+    theme_field: theme
+    locale_field: locale
+
+capture:
+  viewport: [1440, 900]
+  layouts:
+    desktop: [1440, 900]
+  proof_layouts: [desktop]
+  ready_attempts: 24
+  ready_js: >-
+    document.readyState !== 'loading' && !!document.body && !document.querySelector('.splash') && ![...document.querySelectorAll('.skeleton')].some((el) => el.getClientRects().length > 0) && document.body.innerText.trim().length > 0
+  state_env: WAYMARK_DEMO_STATE
+  state_default: /tmp/waymark-pr-demo/state.json
+  db_env: WAYMARK_DEMO_DB
+  value_envs:
+    detail_task_id: WAYMARK_DEMO_TASK_ID
+  before_shot_js: >-
+    document.querySelectorAll('.app-version.update, .app-version-compact.update').forEach((el) => { el.classList.remove('update'); })
+
+stack:
+  demo_root: /tmp/waymark-demo
+  ports:
+    api: 8100
+    web: 5200
+  ready_timeout: 90
+  db: "{demo_dir}/waymark.db"
+  mkdir: [artifacts]
+  prepare:
+    - cwd: services/api
+      unless: services/api/.venv/bin/waymark
+      command: [uv, sync, --frozen, --group, dev]
+    - node_modules: services/web
+      bin: vite
+      env: WAYMARK_NODE_MODULES
+  before_start:
+    - cwd: services/api
+      command: ["{code_root}/services/api/.venv/bin/alembic", upgrade, head]
+      env: &waymark_api_env
+        DATABASE_URL: "sqlite:///{db}"
+        ARTIFACT_STORAGE: local
+        ARTIFACT_LOCAL_ROOT: "{demo_dir}/artifacts"
+        CORS_ORIGINS: "{web_url},http://localhost:{web_port}"
+        PUBLIC_BASE_URL: "{web_url}"
+        HOST: "127.0.0.1"
+        PORT: "{api_port}"
+        RELOAD: "0"
+        TOKEN_PEPPER: dev-only-change-me
+        SESSION_SECRET: dev-only-session-secret
+  services:
+    - name: api
+      cwd: services/api
+      command: ["{code_root}/services/api/.venv/bin/waymark"]
+      health: "{api_url}/api/health"
+      env: *waymark_api_env
+    - name: web
+      cwd: services/web
+      command: [npm, run, dev, --, --host, "127.0.0.1", --port, "{web_port}", --strictPort]
+      health: "{web_url}/"
+      env:
+        VITE_API_PROXY: "{api_url}"
+  seed:
+    command: [python3, scripts/pr_screenshots/seed_demo.py]
+    env:
+      WAYMARK_API_URL: "{api_url}"
+      WAYMARK_DEMO_STATE: "{state}"
+      WAYMARK_DEMO_DB: "{db}"
+  exports:
+    WAYMARK_WEB_URL: "{web_url}"
+    WAYMARK_API_URL: "{api_url}"
+    WAYMARK_DEMO_STATE: "{state}"
+    WAYMARK_DEMO_DB: "{db}"
+
+shots:
+  login:
+    path: /
+    auth: logged_out
+    themes: each
+    note: logged-out
+  tasks:
+    path: /
+  notifications:
+    path: /notifications
+  artifacts:
+    path: /artifacts
+  collaborators:
+    path: /collaborators
+  people:
+    alias: collaborators
+  invites:
+    path: /collaborators#invites
+  account:
+    path: /account
+  account-calendar:
+    path: /account#calendar
+  storage:
+    path: /storage
+    note: admin
+  access:
+    path: /access
+    note: admin
+  usage:
+    path: /usage
+    note: admin
+  progress:
+    path: /progress
+  tokens:
+    path: /tokens
+  webhooks:
+    path: /webhooks
+  task-detail:
+    path: /tasks/{detail_task_id}
+    note: needs seed detail_task_id or WAYMARK_DEMO_TASK_ID

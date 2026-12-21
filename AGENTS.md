@@ -160,7 +160,7 @@ UI copy lives under `services/web/src/locales/{en,he}/` (JSON namespaces registe
 - Authorization is RBAC (`permissions` / `roles` / `memberships`); API tokens may downscope via `role_id`.
 - Each service owns its Dockerfile and runtime files under `services/<name>/`.
 - Raft / host / TLS / live env live in **waymark-deploy**; this repo ships product + GHCR images.
-- **UI PR screenshots (required):** If the PR changes any SPA surface (new page, control, layout, empty state, or visible copy), attach light+dark Proof screenshots of **those changed surfaces only** before considering the PR ready. Do this unprompted — do not wait for the reviewer to ask. Flow: [`scripts/pr_screenshots/AGENTS.md`](scripts/pr_screenshots/AGENTS.md) (`proof.sh` for before/after, or `demo.sh` → `screenshots.sh --shots …` → `attach_to_pr.sh` into the PR **body** via `gh pr edit --attach`). Example.com emails only; never prod. Skip only for pure API/docs/CI changes with no UI delta.
+- **UI PR screenshots (required):** If the PR changes any SPA surface (new page, control, layout, empty state, or visible copy), attach light+dark Proof screenshots of **those changed surfaces only** before considering the PR ready. Do this unprompted — do not wait for the reviewer to ask. Flow: [`scripts/pr_screenshots/AGENTS.md`](scripts/pr_screenshots/AGENTS.md) and [`pr-screenshots.yaml`](pr-screenshots.yaml). Run `capa install`, then the `pr-screenshots` skill (`proof` for before/after, or `demo up` → `capture --shots …` → `attach` into the PR **body** via `gh pr edit --attach`). Example.com emails only; never prod. Skip only for pure API/docs/CI changes with no UI delta.
 
 ## After template bootstrap
 
