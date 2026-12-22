@@ -135,3 +135,45 @@ class TestCalendarFeed(ApiTestCase):
         assert "Team deadline" not in red
         assert "SUMMARY:Waymark task" in red
         assert "SUMMARY:[Shared] Waymark task" in red
+
+    def test_exact_due_is_timed_and_horizon_due_stays_all_day(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        self.boot_owner(tmp_path, monkeypatch)
+        self.http.post(
+            "/api/tasks",
+            json={
+                "title": "Standup prep",
+                "priority": 2,
+                "due_at": "2026-12-24T14:00:00Z",
+                "due_horizon": "exact",
+            },
+            expect_status=201,
+        )
+        self.http.post(
+            "/api/tasks",
+            json={
+                "title": "Week wrap",
+                "priority": 2,
+                "due_at": "2026-12-26T21:59:59.999Z",
+                "due_horizon": "week",
+            },
+            expect_status=201,
+        )
+        feed = self._create_feed(name="calendar")
+        guest = self.http_for(self.fresh_client())
+        body = guest.get(f"/api/public/calendar/{feed['token']}.ics").body
+        timed = _vevent(body, "Standup prep")
+        all_day = _vevent(body, "Week wrap")
+        assert "DTSTART:20261224T140000Z" in timed
+        assert "DTEND:20261224T143000Z" in timed
+        assert "VALUE=DATE" not in timed
+        assert "DTSTART;VALUE=DATE:20261226" in all_day
+        assert "DTEND:" not in all_day
+
+
+def _vevent(ics: str, summary: str) -> str:
+    marker = f"SUMMARY:{summary}"
+    start = ics.rfind("BEGIN:VEVENT", 0, ics.index(marker))
+    end = ics.index("END:VEVENT", start)
+    return ics[start:end]

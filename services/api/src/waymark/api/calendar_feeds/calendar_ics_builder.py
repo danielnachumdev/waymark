@@ -1,12 +1,26 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from icalendar import Alarm, Calendar, Event
 
+from waymark.db import UTCDateTime
 from waymark.models import Task
 from waymark.reminders import ReminderCodec, ReminderOffset
 
 _SHARED_PREFIX = "[Shared] "
+_TIMED_DURATION = timedelta(minutes=30)
+_DATE_ONLY_HORIZONS = frozenset(
+    {
+        "today",
+        "tomorrow",
+        "week",
+        "next_week",
+        "month",
+        "next_month",
+        "quarter",
+        "year",
+    }
+)
 FeedMode = Literal["full", "redacted"]
 
 
@@ -58,11 +72,10 @@ class CalendarIcsBuilder:
         origin: str,
         mode: FeedMode,
     ) -> Event:
-        due = self._due_date(task.due_at)
         event = Event()
         event.add("uid", f"{task.public_id}@waymark")
         event.add("dtstamp", datetime.now(UTC))
-        event.add("dtstart", due)
+        self._schedule(event, task)
         event.add("summary", self._summary(task, feed_owner_user_id, mode))
         event.add("transp", "TRANSPARENT")
         if mode == "full":
@@ -72,6 +85,16 @@ class CalendarIcsBuilder:
             event.add("description", f"{notes}\n\n{url}".strip() if notes else url)
         self._attach_alarms(event, task)
         return event
+
+    def _schedule(self, event: Event, task: Task) -> None:
+        due = task.due_at
+        assert due is not None
+        if task.due_horizon in _DATE_ONLY_HORIZONS:
+            event.add("dtstart", due.date())
+            return
+        start = UTCDateTime.normalize(due)
+        event.add("dtstart", start)
+        event.add("dtend", start + _TIMED_DURATION)
 
     def _attach_alarms(self, event: Event, task: Task) -> None:
         if task.due_at is None:
@@ -103,8 +126,3 @@ class CalendarIcsBuilder:
         if shared:
             return f"{_SHARED_PREFIX}{task.title}"
         return task.title
-
-    @staticmethod
-    def _due_date(due_at: datetime | None) -> date:
-        assert due_at is not None
-        return due_at.date()
