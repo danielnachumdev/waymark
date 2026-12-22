@@ -9,6 +9,8 @@ from waymark.reminders import ReminderCodec, ReminderOffset
 
 _SHARED_PREFIX = "[Shared] "
 _TIMED_DURATION = timedelta(minutes=30)
+_REFRESH_INTERVAL = timedelta(minutes=30)
+_REFRESH_TTL = "PT30M"
 _DATE_ONLY_HORIZONS = frozenset(
     {
         "today",
@@ -48,6 +50,12 @@ class CalendarIcsBuilder:
         cal.add("version", "2.0")
         cal.add("calscale", "GREGORIAN")
         cal.add("method", "PUBLISH")
+        cal.add(
+            "refresh-interval",
+            _REFRESH_INTERVAL,
+            parameters={"VALUE": "DURATION"},
+        )
+        cal.add("x-published-ttl", _REFRESH_TTL)
         cal.add(
             "x-wr-calname",
             "Waymark" if mode == "full" else "Waymark (redacted)",

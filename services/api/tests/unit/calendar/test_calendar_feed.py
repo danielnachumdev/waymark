@@ -70,6 +70,8 @@ class TestCalendarFeed(ApiTestCase):
         assert "text/calendar" in ics.headers["content-type"]
         body = ics.body
         assert "BEGIN:VCALENDAR" in body
+        assert "REFRESH-INTERVAL;VALUE=DURATION:PT30M" in body
+        assert "X-PUBLISHED-TTL:PT30M" in body
         assert "SUMMARY:Owner due" in body
         assert f"UID:{owned_id}@waymark" in body
         assert f"/tasks/{owned_id}" in body
