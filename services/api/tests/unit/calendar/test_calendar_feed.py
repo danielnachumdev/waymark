@@ -1,3 +1,4 @@
+import time
 from datetime import UTC, datetime, timedelta
 
 from tests.unit.base import ApiTestCase
@@ -173,9 +174,69 @@ class TestCalendarFeed(ApiTestCase):
         assert "DTSTART;VALUE=DATE:20261226" in all_day
         assert "DTEND:" not in all_day
 
+    def test_event_revision_advances_when_the_due_changes(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        self.boot_owner(tmp_path, monkeypatch)
+        created = self.http.post(
+            "/api/tasks",
+            json={
+                "title": "Standup prep",
+                "priority": 2,
+                "due_at": "2026-12-24T14:00:00Z",
+                "due_horizon": "exact",
+            },
+            expect_status=201,
+        ).json()
+        feed = self._create_feed(name="calendar")
+        guest = self.http_for(self.fresh_client())
+        first = _vevent(
+            guest.get(f"/api/public/calendar/{feed['token']}.ics").body,
+            "Standup prep",
+        )
+        assert "LAST-MODIFIED:" in first
+        first_sequence = _sequence(first)
+        assert first_sequence > 0
+
+        unchanged = _vevent(
+            guest.get(f"/api/public/calendar/{feed['token']}.ics").body,
+            "Standup prep",
+        )
+        assert _sequence(unchanged) == first_sequence
+
+        time.sleep(1.1)
+        self.http.patch(
+            f"/api/tasks/{created['id']}",
+            json={
+                "due_at": "2026-12-24T16:00:00Z",
+                "due_horizon": "exact",
+            },
+        )
+        updated = _vevent(
+            guest.get(f"/api/public/calendar/{feed['token']}.ics").body,
+            "Standup prep",
+        )
+        assert "DTSTART:20261224T160000Z" in updated
+        assert _sequence(updated) > first_sequence
+        assert _last_modified(updated) >= _last_modified(first)
+
 
 def _vevent(ics: str, summary: str) -> str:
     marker = f"SUMMARY:{summary}"
     start = ics.rfind("BEGIN:VEVENT", 0, ics.index(marker))
     end = ics.index("END:VEVENT", start)
     return ics[start:end]
+
+
+def _sequence(vevent: str) -> int:
+    for line in vevent.splitlines():
+        if line.startswith("SEQUENCE:"):
+            return int(line.split(":", 1)[1])
+    raise AssertionError("SEQUENCE missing")
+
+
+def _last_modified(vevent: str) -> str:
+    for line in vevent.splitlines():
+        if line.startswith("LAST-MODIFIED:"):
+            return line.split(":", 1)[1]
+    raise AssertionError("LAST-MODIFIED missing")
