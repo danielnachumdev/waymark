@@ -11,6 +11,11 @@ _SHARED_PREFIX = "[Shared] "
 _TIMED_DURATION = timedelta(minutes=30)
 _REFRESH_INTERVAL = timedelta(minutes=30)
 _REFRESH_TTL = "PT30M"
+# Google keeps an imported event until SEQUENCE rises. This floor is after the
+# timed-event rollout, so copies already stored as all-day count as older.
+_SCHEDULE_REVISION_AT = datetime(2026, 12, 22, 9, 0, tzinfo=UTC)
+_SEQUENCE_EPOCH = datetime(2020, 1, 1, tzinfo=UTC)
+_SCHEDULE_REVISION = 1
 _DATE_ONLY_HORIZONS = frozenset(
     {
         "today",
@@ -83,6 +88,7 @@ class CalendarIcsBuilder:
         event = Event()
         event.add("uid", f"{task.public_id}@waymark")
         event.add("dtstamp", datetime.now(UTC))
+        self._stamp_revision(event, task)
         self._schedule(event, task)
         event.add("summary", self._summary(task, feed_owner_user_id, mode))
         event.add("transp", "TRANSPARENT")
@@ -93,6 +99,22 @@ class CalendarIcsBuilder:
             event.add("description", f"{notes}\n\n{url}".strip() if notes else url)
         self._attach_alarms(event, task)
         return event
+
+    def _stamp_revision(self, event: Event, task: Task) -> None:
+        revised = self._revised_at(task)
+        event.add("last-modified", revised)
+        event.add("sequence", self._sequence(revised))
+
+    def _revised_at(self, task: Task) -> datetime:
+        updated = UTCDateTime.normalize(task.updated_at)
+        if updated < _SCHEDULE_REVISION_AT:
+            return _SCHEDULE_REVISION_AT
+        return updated
+
+    @staticmethod
+    def _sequence(revised: datetime) -> int:
+        elapsed = int((revised - _SEQUENCE_EPOCH).total_seconds())
+        return _SCHEDULE_REVISION + elapsed
 
     def _schedule(self, event: Event, task: Task) -> None:
         due = task.due_at
