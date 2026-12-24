@@ -17,7 +17,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "dompurify": "^3.5.1",
-    "i18next": "^27.2.12",
+    "i18next": "^27.2.16",
     "marked": "^18.4.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
