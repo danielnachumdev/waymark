@@ -25,7 +25,7 @@ dependencies = [
 
 [project.optional-dependencies]
 gcs = [
-    "google-cloud-storage>=3.18.1",
+    "google-cloud-storage>=3.18.2",
 ]
 
 [project.scripts]
@@ -86,7 +86,7 @@ target-version = "py312"
 known-third-party = ["alembic"]
 
 [build-system]
-requires = ["uv_build>=0.13.15,<0.14.0"]
+requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
@@ -95,5 +95,5 @@ dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-xdist>=3.9.0",
-    "ruff>=0.17.7",
+    "ruff>=0.17.8",
 ]
