@@ -372,6 +372,7 @@ class TaskService:
             ),
             due_at=body.due_at,
             due_horizon=self._due_horizon_for_create(body),
+            duration_minutes=body.duration_minutes if body.due_at is not None else None,
             source="api" if principal.token else "ui",
             created_by_user_id=principal.user_id,
             created_by_token_id=principal.token_id,
@@ -468,6 +469,7 @@ class TaskService:
             "priority",
             "due_at",
             "due_horizon",
+            "duration_minutes",
             "recurrence",
             "reminders",
             "parent_task_id",
@@ -508,6 +510,7 @@ class TaskService:
             changes["rank"] = task.rank
         self._apply_parent_change(task, principal, body, changes)
         self._apply_due_change(task, body, changes)
+        self._apply_duration_change(task, body, changes)
         self._apply_recurrence_change(task, body, changes)
         self._apply_reminders_change(task, body, changes)
         self._apply_external_id_change(task, body, changes)
@@ -644,10 +647,12 @@ class TaskService:
         if body.clear_due_at:
             task.due_at = None
             task.due_horizon = None
+            task.duration_minutes = None
             task.recurrence_json = None
             task.reminders_json = None
             changes["due_at"] = None
             changes["due_horizon"] = None
+            changes["duration_minutes"] = None
             changes["recurrence"] = None
             changes["reminders"] = None
             return
@@ -661,6 +666,25 @@ class TaskService:
         if body.due_horizon is not None:
             task.due_horizon = body.due_horizon
             changes["due_horizon"] = body.due_horizon
+
+    def _apply_duration_change(
+        self, task: Task, body: TaskUpdate, changes: dict
+    ) -> None:
+        if body.clear_due_at:
+            return
+        if body.clear_duration_minutes:
+            task.duration_minutes = None
+            changes["duration_minutes"] = None
+            return
+        if body.duration_minutes is None:
+            return
+        if task.due_at is None:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                "duration_minutes requires due_at",
+            )
+        task.duration_minutes = body.duration_minutes
+        changes["duration_minutes"] = body.duration_minutes
 
     @staticmethod
     def _due_horizon_for_create(body: TaskCreate) -> str | None:

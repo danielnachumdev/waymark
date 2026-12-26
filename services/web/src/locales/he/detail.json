@@ -43,6 +43,12 @@
   "deadline": "מועד יעד",
   "pickDeadline": "בחירת מועד יעד",
   "clearDeadline": "ניקוי מועד יעד",
+  "duration": "משך",
+  "durationPlaceholder": "30",
+  "durationHint": "דקות אופציונליות לאירוע יומן מתוזמן. השאירו ריק לברירת המחדל של 30 דקות.",
+  "durationDefault": "ברירת מחדל: 30 דקות",
+  "durationMinutes": "{{count}} דקות",
+  "clearDuration": "ניקוי משך",
   "reminders": {
     "label": "תזכורות",
     "none": "אין תזכורות ביומן",
@@ -128,6 +134,7 @@
   "discard": "ביטול שינויים",
   "errors": {
     "outcomeSchemaInvalid": "סכמת התוצאה חייבת להיות JSON תקין",
+    "durationInvalid": "המשך חייב להיות מספר שלם של דקות בין 1 ל־10080",
     "save": "לא ניתן לשמור את השינויים",
     "status": "לא ניתן לשנות סטטוס",
     "recurrence": "לא ניתן לעדכן חזרה",
@@ -226,6 +233,7 @@
       "title": "כותרת",
       "priority": "עדיפות",
       "due_at": "מועד יעד",
+      "duration_minutes": "משך",
       "parent_task_id": "משימת אב",
       "require_artifact_on_done": "כללי השלמה",
       "outcome_schema_json": "סכמת תוצאה",

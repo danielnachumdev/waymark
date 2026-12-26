@@ -66,6 +66,8 @@ class Task(Base):
     due_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     # Named chip / exact intent for date-mode sections (today…year|exact); null = legacy.
     due_horizon: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # Optional timed-event length in minutes; null = ICS default 30-minute block.
+    duration_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # JSON RecurrenceRule; null = not recurring (advance-in-place on done).
     recurrence_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     # JSON list of relative due reminders (ICS VALARM); null = none.

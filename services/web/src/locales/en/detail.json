@@ -43,6 +43,12 @@
   "deadline": "Deadline",
   "pickDeadline": "Pick deadline",
   "clearDeadline": "Clear deadline",
+  "duration": "Duration",
+  "durationPlaceholder": "30",
+  "durationHint": "Optional minutes for a timed calendar event. Leave blank for the default 30 minutes.",
+  "durationDefault": "Default 30 minutes",
+  "durationMinutes": "{{count}} minutes",
+  "clearDuration": "Clear duration",
   "reminders": {
     "label": "Reminders",
     "none": "No calendar reminders",
@@ -128,6 +134,7 @@
   "discard": "Discard",
   "errors": {
     "outcomeSchemaInvalid": "Outcome schema must be valid JSON",
+    "durationInvalid": "Duration must be a whole number of minutes from 1 to 10080",
     "save": "Could not save changes",
     "status": "Could not change status",
     "recurrence": "Could not update repeat",
@@ -226,6 +233,7 @@
       "title": "title",
       "priority": "priority",
       "due_at": "deadline",
+      "duration_minutes": "duration",
       "parent_task_id": "parent",
       "require_artifact_on_done": "completion rules",
       "outcome_schema_json": "outcome schema",

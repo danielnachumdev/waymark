@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 
@@ -49,6 +51,29 @@ def test_claim_then_update_paths() -> None:
         ("PATCH", "/api/tasks/abc"),
     ]
     http.close()
+
+
+def test_create_and_update_send_duration_minutes() -> None:
+    bodies: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content.decode()))
+        return httpx.Response(200, json={"id": "abc", "duration_minutes": 45})
+
+    tools = TaskTools(_gateway_with(handler))
+    created = tools.create_task(
+        title="Demo review",
+        due_at="2026-12-24T14:00:00Z",
+        duration_minutes=45,
+    )
+    assert created["duration_minutes"] == 45
+    updated = tools.update_task("abc", duration_minutes=60)
+    assert updated["id"] == "abc"
+    cleared = tools.update_task("abc", clear_duration_minutes=True)
+    assert cleared["id"] == "abc"
+    assert bodies[0]["duration_minutes"] == 45
+    assert bodies[1]["duration_minutes"] == 60
+    assert bodies[2]["clear_duration_minutes"] is True
 
 
 def test_lease_error_is_structured() -> None:

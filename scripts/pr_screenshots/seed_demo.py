@@ -121,6 +121,7 @@ DEMO_TASKS: list[dict[str, Any]] = [
         "status_reason": "Waiting on ACME API credentials",
         "due_in_days": -1,
         "due_horizon": "exact",
+        "duration_minutes": 90,
     },
     {
         "external_id": "demo:on-hold-budget",
@@ -330,8 +331,11 @@ def ensure_task(
     if spec.get("due_in_days") is not None:
         payload["due_at"] = due_iso(int(spec["due_in_days"]))
         payload["due_horizon"] = spec.get("due_horizon", "exact")
+    if spec.get("duration_minutes") is not None:
+        payload["duration_minutes"] = spec["duration_minutes"]
     task = client.request("POST", "/api/tasks", payload)
     task = ensure_due(client, task, spec)
+    task = ensure_duration(client, task, spec)
     desired = spec.get("status")
     reason = spec.get("status_reason")
     needs_status = desired and task.get("status") != desired
@@ -362,6 +366,21 @@ def ensure_due(
         "PATCH",
         f"/api/tasks/{task['id']}",
         {"due_at": due_at, "due_horizon": horizon},
+    )
+
+
+def ensure_duration(
+    client: ApiClient, task: dict[str, Any], spec: dict[str, Any]
+) -> dict[str, Any]:
+    wanted = spec.get("duration_minutes")
+    if wanted is None:
+        return task
+    if task.get("duration_minutes") == wanted:
+        return task
+    return client.request(
+        "PATCH",
+        f"/api/tasks/{task['id']}",
+        {"duration_minutes": wanted},
     )
 
 
@@ -514,6 +533,7 @@ def main() -> None:
         "invitee_id": invitee.get("id"),
         "tasks": tasks_out,
         "detail_task_id": detail_id,
+        "event_task_id": tasks_out.get("demo:blocked-deps"),
         "db_path": os.environ.get("WAYMARK_DEMO_DB", ""),
         "note": "Fabricated demo data only — not for production.",
     }

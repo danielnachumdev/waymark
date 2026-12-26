@@ -220,6 +220,86 @@ class TestCalendarFeed(ApiTestCase):
         assert _sequence(updated) > first_sequence
         assert _last_modified(updated) >= _last_modified(first)
 
+    def test_timed_duration_controls_ics_span_and_clear_restores_default(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        self.boot_owner(tmp_path, monkeypatch)
+        unset = self.http.post(
+            "/api/tasks",
+            json={
+                "title": "Default block",
+                "priority": 2,
+                "due_at": "2026-12-24T14:00:00Z",
+                "due_horizon": "exact",
+            },
+            expect_status=201,
+        ).json()
+        timed = self.http.post(
+            "/api/tasks",
+            json={
+                "title": "Long review",
+                "priority": 2,
+                "due_at": "2026-12-24T14:00:00Z",
+                "due_horizon": "exact",
+                "duration_minutes": 90,
+            },
+            expect_status=201,
+        ).json()
+        horizon = self.http.post(
+            "/api/tasks",
+            json={
+                "title": "Week wrap",
+                "priority": 2,
+                "due_at": "2026-12-26T21:59:59.999Z",
+                "due_horizon": "week",
+                "duration_minutes": 90,
+            },
+            expect_status=201,
+        ).json()
+        feed = self._create_feed(name="calendar")
+        guest = self.http_for(self.fresh_client())
+        body = guest.get(f"/api/public/calendar/{feed['token']}.ics").body
+        default_event = _vevent(body, "Default block")
+        long_event = _vevent(body, "Long review")
+        all_day = _vevent(body, "Week wrap")
+        assert "DTSTART:20261224T140000Z" in default_event
+        assert "DTEND:20261224T143000Z" in default_event
+        assert "DTSTART:20261224T140000Z" in long_event
+        assert "DTEND:20261224T153000Z" in long_event
+        assert "DTSTART;VALUE=DATE:20261226" in all_day
+        assert "DTEND:" not in all_day
+        assert unset["duration_minutes"] is None
+        assert timed["duration_minutes"] == 90
+        assert horizon["duration_minutes"] == 90
+
+        time.sleep(1.1)
+        first_sequence = _sequence(long_event)
+        self.http.patch(
+            f"/api/tasks/{timed['id']}",
+            json={"duration_minutes": 45},
+        )
+        changed = _vevent(
+            guest.get(f"/api/public/calendar/{feed['token']}.ics").body,
+            "Long review",
+        )
+        assert "DTEND:20261224T144500Z" in changed
+        assert _sequence(changed) > first_sequence
+        assert _last_modified(changed) >= _last_modified(long_event)
+
+        time.sleep(1.1)
+        changed_sequence = _sequence(changed)
+        self.http.patch(
+            f"/api/tasks/{timed['id']}",
+            json={"clear_duration_minutes": True},
+        )
+        restored = _vevent(
+            guest.get(f"/api/public/calendar/{feed['token']}.ics").body,
+            "Long review",
+        )
+        assert "DTEND:20261224T143000Z" in restored
+        assert _sequence(restored) > changed_sequence
+        assert _last_modified(restored) >= _last_modified(changed)
+
 
 def _vevent(ics: str, summary: str) -> str:
     marker = f"SUMMARY:{summary}"

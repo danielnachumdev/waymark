@@ -37,7 +37,8 @@ class TaskTools:
             name="create_task",
             description=(
                 "Create a task (POST /api/tasks). Requires title; optional description, "
-                "priority (1-4), parent_task_id, due_at (ISO), external_id."
+                "priority (1-4), parent_task_id, due_at (ISO), "
+                "duration_minutes (optional timed event length), external_id."
             ),
         )
         server.add_tool(
@@ -108,6 +109,7 @@ class TaskTools:
         priority: int = 3,
         parent_task_id: str | None = None,
         due_at: str | None = None,
+        duration_minutes: int | None = None,
         external_id: str | None = None,
     ) -> Any:
         def run(session: PrincipalSession) -> Any:
@@ -117,6 +119,7 @@ class TaskTools:
                 priority=priority,
                 parent_task_id=parent_task_id,
                 due_at=due_at,
+                duration_minutes=duration_minutes,
                 external_id=external_id,
             )
             task, _created = TaskService(session.db).create(session.principal, body)
@@ -132,6 +135,8 @@ class TaskTools:
         priority: int | None = None,
         due_at: str | None = None,
         clear_due_at: bool = False,
+        duration_minutes: int | None = None,
+        clear_duration_minutes: bool = False,
         parent_task_id: str | None = None,
         clear_parent: bool = False,
     ) -> Any:
@@ -142,6 +147,8 @@ class TaskTools:
                 priority=priority,
                 due_at=due_at,
                 clear_due_at=clear_due_at,
+                duration_minutes=duration_minutes,
+                clear_duration_minutes=clear_duration_minutes,
                 parent_task_id=parent_task_id,
                 clear_parent=clear_parent,
             )
