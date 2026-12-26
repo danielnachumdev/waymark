@@ -199,12 +199,12 @@
 }
 
 .skeleton-progress-graph .bone-block {
-  height: 5.5rem;
+  height: 8.5rem;
   width: 100%;
 }
 
 .skeleton-progress-graph.is-wide .bone-block {
-  height: 6.5rem;
+  height: 9.25rem;
 }
 
 @media (max-width: 840px) {

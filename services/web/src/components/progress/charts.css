@@ -157,10 +157,72 @@
   color: var(--text);
 }
 
+.sparkline-chart {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
 .sparkline {
   display: block;
   width: 100%;
-  height: 6.5rem;
+  height: 9.25rem;
+  touch-action: none;
+}
+
+.sparkline-grid {
+  stroke: var(--border);
+  stroke-dasharray: 3 3;
+  stroke-width: 1;
+}
+
+.sparkline-axis-line {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.sparkline-axis {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sparkline-cursor {
+  stroke: var(--border-strong, var(--border));
+  stroke-dasharray: 3 3;
+  stroke-width: 1;
+}
+
+.sparkline-tooltip {
+  position: absolute;
+  z-index: 2;
+  min-width: 7.5rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 0.5rem);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+
+.sparkline-tooltip-when,
+.sparkline-tooltip-count {
+  margin: 0;
+}
+
+.sparkline-tooltip-when {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.sparkline-tooltip-count {
+  margin-top: 0.1rem;
+  font-size: 0.86rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {
