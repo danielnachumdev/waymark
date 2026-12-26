@@ -38,7 +38,8 @@ class TaskTools:
             name="create_task",
             description=(
                 "Create a task (POST /api/tasks). Requires title; optional description, "
-                "priority (1-4), parent_task_id, due_at (ISO), external_id."
+                "priority (1-4), parent_task_id, due_at (ISO), "
+                "duration_minutes (optional timed event length), external_id."
             ),
         )
         server.add_tool(
@@ -96,6 +97,7 @@ class TaskTools:
         priority: int = 3,
         parent_task_id: str | None = None,
         due_at: str | None = None,
+        duration_minutes: int | None = None,
         external_id: str | None = None,
     ) -> Any:
         body: dict[str, Any] = {"title": title, "priority": priority}
@@ -105,6 +107,8 @@ class TaskTools:
             body["parent_task_id"] = parent_task_id
         if due_at is not None:
             body["due_at"] = due_at
+        if duration_minutes is not None:
+            body["duration_minutes"] = duration_minutes
         if external_id is not None:
             body["external_id"] = external_id
         return call_or_error(lambda: self._http.post("/api/tasks", json=body))
@@ -117,6 +121,8 @@ class TaskTools:
         priority: int | None = None,
         due_at: str | None = None,
         clear_due_at: bool = False,
+        duration_minutes: int | None = None,
+        clear_duration_minutes: bool = False,
         parent_task_id: str | None = None,
         clear_parent: bool = False,
     ) -> Any:
@@ -131,6 +137,10 @@ class TaskTools:
             body["due_at"] = due_at
         if clear_due_at:
             body["clear_due_at"] = True
+        if duration_minutes is not None:
+            body["duration_minutes"] = duration_minutes
+        if clear_duration_minutes:
+            body["clear_duration_minutes"] = True
         if parent_task_id is not None:
             body["parent_task_id"] = parent_task_id
         if clear_parent:

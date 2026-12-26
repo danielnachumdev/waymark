@@ -133,6 +133,8 @@ export type Task = {
     | 'year'
     | 'exact'
     | null
+  /** Optional timed calendar event length in minutes; null = default 30. */
+  duration_minutes?: number | null
   /** Advance-in-place recurrence; null when not recurring. */
   recurrence?: TaskRecurrence | null
   /** Locale-neutral English summary from the API. */

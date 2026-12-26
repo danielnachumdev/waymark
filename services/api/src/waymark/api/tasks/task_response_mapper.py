@@ -59,6 +59,7 @@ class TaskResponseMapper:
             source=task.source,
             due_at=task.due_at,
             due_horizon=task.due_horizon,
+            duration_minutes=task.duration_minutes,
             recurrence=recurrence,
             recurrence_summary=(
                 self._summary.summarize(recurrence) if recurrence is not None else None

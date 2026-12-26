@@ -44,6 +44,7 @@ capture:
   db_env: WAYMARK_DEMO_DB
   value_envs:
     detail_task_id: WAYMARK_DEMO_TASK_ID
+    event_task_id: WAYMARK_DEMO_EVENT_TASK_ID
   before_shot_js: >-
     document.querySelectorAll('.app-version.update, .app-version-compact.update').forEach((el) => { el.classList.remove('update'); })
 
@@ -94,6 +95,10 @@ stack:
       WAYMARK_API_URL: "{api_url}"
       WAYMARK_DEMO_STATE: "{state}"
       WAYMARK_DEMO_DB: "{db}"
+  after_seed:
+    - command: [python3, scripts/pr_screenshots/ensure_event_task_id.py]
+      env:
+        WAYMARK_DEMO_STATE: "{state}"
   exports:
     WAYMARK_WEB_URL: "{web_url}"
     WAYMARK_API_URL: "{api_url}"
@@ -140,3 +145,6 @@ shots:
   task-detail:
     path: /tasks/{detail_task_id}
     note: needs seed detail_task_id or WAYMARK_DEMO_TASK_ID
+  task-event-duration:
+    path: /tasks/{event_task_id}
+    note: timed exact due; needs seed event_task_id or WAYMARK_DEMO_EVENT_TASK_ID

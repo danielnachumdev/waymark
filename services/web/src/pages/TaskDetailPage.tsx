@@ -78,9 +78,42 @@ type Draft = {
   description: string
   priority: number
   due: string
+  durationMinutes: string
   parent: string
   requireArtifact: boolean
   outcomeSchema: string
+}
+
+const DATE_ONLY_HORIZONS = new Set([
+  'today',
+  'tomorrow',
+  'week',
+  'next_week',
+  'month',
+  'next_month',
+  'quarter',
+  'year',
+])
+const MAX_DURATION_MINUTES = 10080
+
+function isDateOnlyHorizon(horizon: Task['due_horizon']): boolean {
+  return horizon != null && DATE_ONLY_HORIZONS.has(horizon)
+}
+
+/** Timed calendar dues are exact or legacy timestamp-only; named chips stay all-day. */
+function showTimedDuration(task: Task, draftDue: string, savedDue: string): boolean {
+  if (!draftDue) return false
+  if (draftDue !== savedDue) return true
+  return !isDateOnlyHorizon(task.due_horizon)
+}
+
+function parseDurationMinutes(raw: string): number | null | 'invalid' {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  if (!/^\d+$/.test(trimmed)) return 'invalid'
+  const value = Number(trimmed)
+  if (value < 1 || value > MAX_DURATION_MINUTES) return 'invalid'
+  return value
 }
 
 function toLocalInput(iso: string | null) {
@@ -109,6 +142,8 @@ function draftFrom(task: Task): Draft {
     description: task.description ?? '',
     priority: task.priority,
     due: toLocalInput(task.due_at),
+    durationMinutes:
+      task.duration_minutes != null ? String(task.duration_minutes) : '',
     parent: task.parent_task_id != null ? String(task.parent_task_id) : '',
     requireArtifact: Boolean(task.require_artifact_on_done),
     outcomeSchema: prettySchema(task.outcome_schema_json),
@@ -321,6 +356,19 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
       } else {
         patch.clear_due_at = true
       }
+    }
+    if (
+      draft.due &&
+      draft.durationMinutes !== saved.durationMinutes &&
+      showTimedDuration(detail.task, draft.due, saved.due)
+    ) {
+      const parsed = parseDurationMinutes(draft.durationMinutes)
+      if (parsed === 'invalid') {
+        setError(t('errors.durationInvalid'))
+        return
+      }
+      if (parsed == null) patch.clear_duration_minutes = true
+      else patch.duration_minutes = parsed
     }
     if (draft.parent !== saved.parent) {
       if (!draft.parent) patch.clear_parent = true
@@ -944,6 +992,16 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
                       <span>{t('deadline')}</span>
                       <DueBadge due={task.due_at} closed={Boolean(task.completed_at)} />
                     </div>
+                    {task.due_at && !isDateOnlyHorizon(task.due_horizon) && (
+                      <div className="field">
+                        <span>{t('duration')}</span>
+                        <span>
+                          {task.duration_minutes != null
+                            ? t('durationMinutes', { count: task.duration_minutes })
+                            : t('durationDefault')}
+                        </span>
+                      </div>
+                    )}
                   </>
                 ) : (
                   <>
@@ -1009,6 +1067,38 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
                           onChoose={applyDueHorizon}
                         />
                       </div>
+                    )}
+                    {showTimedDuration(task, draft.due, original?.due ?? '') && (
+                      <label className="field">
+                        <span>{t('duration')}</span>
+                        <span className="input-with-action">
+                          <input
+                            type="number"
+                            min={1}
+                            max={MAX_DURATION_MINUTES}
+                            step={1}
+                            inputMode="numeric"
+                            value={draft.durationMinutes}
+                            placeholder={t('durationPlaceholder')}
+                            aria-label={t('duration')}
+                            disabled={busy || isClosed(task.status)}
+                            onChange={(e) => update('durationMinutes', e.target.value)}
+                          />
+                          {draft.durationMinutes && (
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              aria-label={t('clearDuration')}
+                              title={t('clearDuration')}
+                              disabled={busy || isClosed(task.status)}
+                              onClick={() => update('durationMinutes', '')}
+                            >
+                              <Icon name="x" />
+                            </button>
+                          )}
+                        </span>
+                        <span className="field-hint muted">{t('durationHint')}</span>
+                      </label>
                     )}
                     {!isExternal && (
                       <RecurrenceEditor

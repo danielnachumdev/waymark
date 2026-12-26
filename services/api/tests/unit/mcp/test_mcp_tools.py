@@ -25,9 +25,12 @@ class TestMcpTools(ApiTestCase):
                 title="MCP hosted proof",
                 description="in-process tool",
                 priority=2,
+                due_at="2026-12-24T14:00:00Z",
+                duration_minutes=45,
                 external_id="demo:mcp-hosted",
             )
             assert created.get("error") is not True
+            assert created["duration_minutes"] == 45
             task_id = created["id"]
 
             claimed = ClaimTools().claim_task(task_id, lease_seconds=120)
@@ -35,10 +38,16 @@ class TestMcpTools(ApiTestCase):
             assert claimed["claimed_by_token_id"] == token_id
 
             updated = TaskTools().update_task(
-                task_id, description="updated under lease"
+                task_id, description="updated under lease", duration_minutes=60
             )
             assert updated.get("error") is not True
             assert updated["description"] == "updated under lease"
+            assert updated["duration_minutes"] == 60
+            cleared = TaskTools().update_task(
+                task_id, clear_duration_minutes=True
+            )
+            assert cleared.get("error") is not True
+            assert cleared["duration_minutes"] is None
 
             released = ClaimTools().release_task(task_id)
             assert released.get("error") is not True

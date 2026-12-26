@@ -1,7 +1,13 @@
 from datetime import datetime
 from typing import Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from waymark.schemas.recurrence import RecurrenceIn, RecurrenceRule
 from waymark.schemas.reminders import TaskReminder
@@ -21,6 +27,19 @@ DueHorizon = Literal[
     "exact",
 ]
 
+# Inclusive bounds for optional calendar event length (minutes).
+MIN_DURATION_MINUTES = 1
+MAX_DURATION_MINUTES = 10_080  # 7 days
+
+
+def _require_duration_minutes_int(value: object) -> object:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        # Pydantic turns ValueError into a 422; TypeError escapes as a 500.
+        raise ValueError("duration_minutes must be an integer number of minutes")  # noqa: TRY004
+    return value
+
 
 class TaskCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -31,6 +50,9 @@ class TaskCreate(BaseModel):
     parent_task_id: str | None = None
     due_at: datetime | None = None
     due_horizon: DueHorizon | None = None
+    duration_minutes: int | None = Field(
+        default=None, ge=MIN_DURATION_MINUTES, le=MAX_DURATION_MINUTES
+    )
     recurrence: RecurrenceIn | None = None
     reminders: list[TaskReminder] | None = None
     external_id: str | None = Field(default=None, min_length=1, max_length=255)
@@ -43,7 +65,14 @@ class TaskCreate(BaseModel):
             raise ValueError("recurrence requires due_at")
         if self.reminders is not None and self.due_at is None:
             raise ValueError("reminders require due_at")
+        if self.duration_minutes is not None and self.due_at is None:
+            raise ValueError("duration_minutes requires due_at")
         return self
+
+    @field_validator("duration_minutes", mode="before")
+    @classmethod
+    def duration_minutes_must_be_int(cls, value: object) -> object:
+        return _require_duration_minutes_int(value)
 
 
 class TaskUpdate(BaseModel):
@@ -57,6 +86,10 @@ class TaskUpdate(BaseModel):
     due_at: datetime | None = None
     due_horizon: DueHorizon | None = None
     clear_due_at: bool = False
+    duration_minutes: int | None = Field(
+        default=None, ge=MIN_DURATION_MINUTES, le=MAX_DURATION_MINUTES
+    )
+    clear_duration_minutes: bool = False
     recurrence: RecurrenceIn | None = None
     clear_recurrence: bool = False
     reminders: list[TaskReminder] | None = None
@@ -78,7 +111,18 @@ class TaskUpdate(BaseModel):
             raise ValueError("Cannot set recurrence while clearing due_at")
         if self.clear_due_at and self.reminders is not None:
             raise ValueError("Cannot set reminders while clearing due_at")
+        if self.clear_duration_minutes and self.duration_minutes is not None:
+            raise ValueError(
+                "Provide duration_minutes or clear_duration_minutes, not both"
+            )
+        if self.clear_due_at and self.duration_minutes is not None:
+            raise ValueError("Cannot set duration_minutes while clearing due_at")
         return self
+
+    @field_validator("duration_minutes", mode="before")
+    @classmethod
+    def duration_minutes_must_be_int(cls, value: object) -> object:
+        return _require_duration_minutes_int(value)
 
 
 class TaskStatusIn(BaseModel):
@@ -138,6 +182,7 @@ class TaskOut(BaseModel):
     source: str
     due_at: datetime | None
     due_horizon: DueHorizon | None = None
+    duration_minutes: int | None = None
     recurrence: RecurrenceRule | None = None
     recurrence_summary: str | None = None
     reminders: list[TaskReminder] = Field(default_factory=list)

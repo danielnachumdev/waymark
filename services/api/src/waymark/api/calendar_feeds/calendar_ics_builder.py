@@ -119,12 +119,21 @@ class CalendarIcsBuilder:
     def _schedule(self, event: Event, task: Task) -> None:
         due = task.due_at
         assert due is not None
+        # Named horizons stay all-day VALUE=DATE even if duration_minutes is stored.
+        # Duration applies only to timed events: due_horizon exact, or unset with a due time.
         if task.due_horizon in _DATE_ONLY_HORIZONS:
             event.add("dtstart", due.date())
             return
         start = UTCDateTime.normalize(due)
         event.add("dtstart", start)
-        event.add("dtend", start + _TIMED_DURATION)
+        event.add("dtend", start + self._timed_span(task))
+
+    @staticmethod
+    def _timed_span(task: Task) -> timedelta:
+        minutes = task.duration_minutes
+        if minutes is None or minutes < 1:
+            return _TIMED_DURATION
+        return timedelta(minutes=minutes)
 
     def _attach_alarms(self, event: Event, task: Task) -> None:
         if task.due_at is None:
