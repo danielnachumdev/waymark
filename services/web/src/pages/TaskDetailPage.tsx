@@ -79,32 +79,18 @@ type Draft = {
   priority: number
   due: string
   durationMinutes: string
+  calendarInclude: boolean
+  calendarAllDay: boolean
   parent: string
   requireArtifact: boolean
   outcomeSchema: string
 }
 
-const DATE_ONLY_HORIZONS = new Set([
-  'today',
-  'tomorrow',
-  'week',
-  'next_week',
-  'month',
-  'next_month',
-  'quarter',
-  'year',
-])
 const MAX_DURATION_MINUTES = 10080
 
-function isDateOnlyHorizon(horizon: Task['due_horizon']): boolean {
-  return horizon != null && DATE_ONLY_HORIZONS.has(horizon)
-}
-
-/** Timed calendar dues are exact or legacy timestamp-only; named chips stay all-day. */
-function showTimedDuration(task: Task, draftDue: string, savedDue: string): boolean {
-  if (!draftDue) return false
-  if (draftDue !== savedDue) return true
-  return !isDateOnlyHorizon(task.due_horizon)
+/** Duration applies when the calendar event starts at the due time. */
+function showTimedDuration(draftDue: string, calendarAllDay: boolean): boolean {
+  return Boolean(draftDue) && !calendarAllDay
 }
 
 function parseDurationMinutes(raw: string): number | null | 'invalid' {
@@ -144,6 +130,8 @@ function draftFrom(task: Task): Draft {
     due: toLocalInput(task.due_at),
     durationMinutes:
       task.duration_minutes != null ? String(task.duration_minutes) : '',
+    calendarInclude: task.calendar_include !== false,
+    calendarAllDay: Boolean(task.calendar_all_day),
     parent: task.parent_task_id != null ? String(task.parent_task_id) : '',
     requireArtifact: Boolean(task.require_artifact_on_done),
     outcomeSchema: prettySchema(task.outcome_schema_json),
@@ -357,10 +345,16 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
         patch.clear_due_at = true
       }
     }
+    if (draft.calendarInclude !== saved.calendarInclude) {
+      patch.calendar_include = draft.calendarInclude
+    }
+    if (draft.due && draft.calendarAllDay !== saved.calendarAllDay) {
+      patch.calendar_all_day = draft.calendarAllDay
+    }
     if (
       draft.due &&
       draft.durationMinutes !== saved.durationMinutes &&
-      showTimedDuration(detail.task, draft.due, saved.due)
+      showTimedDuration(draft.due, draft.calendarAllDay)
     ) {
       const parsed = parseDurationMinutes(draft.durationMinutes)
       if (parsed === 'invalid') {
@@ -992,7 +986,19 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
                       <span>{t('deadline')}</span>
                       <DueBadge due={task.due_at} closed={Boolean(task.completed_at)} />
                     </div>
-                    {task.due_at && !isDateOnlyHorizon(task.due_horizon) && (
+                    {task.due_at && (
+                      <>
+                        <div className="field">
+                          <span>{t('calendarInclude')}</span>
+                          <span>{task.calendar_include === false ? t('calendarOff') : t('calendarOn')}</span>
+                        </div>
+                        <div className="field">
+                          <span>{t('calendarAllDay')}</span>
+                          <span>{task.calendar_all_day ? t('calendarOn') : t('calendarOff')}</span>
+                        </div>
+                      </>
+                    )}
+                    {task.due_at && !task.calendar_all_day && (
                       <div className="field">
                         <span>{t('duration')}</span>
                         <span>
@@ -1043,7 +1049,10 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
                           ref={dueInputRef}
                           value={draft.due}
                           aria-label={t('deadline')}
-                          onChange={(next) => update('due', next)}
+                          onChange={(next) => {
+                            update('due', next)
+                            if (next) update('calendarAllDay', false)
+                          }}
                         />
                         {draft.due && (
                           <button
@@ -1068,7 +1077,31 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
                         />
                       </div>
                     )}
-                    {showTimedDuration(task, draft.due, original?.due ?? '') && (
+                    {draft.due && (
+                      <>
+                        <label className="switch">
+                          <input
+                            type="checkbox"
+                            checked={draft.calendarInclude}
+                            disabled={busy || isClosed(task.status)}
+                            onChange={(e) => update('calendarInclude', e.target.checked)}
+                          />
+                          <span className="switch-track" aria-hidden="true" />
+                          <span>{t('calendarInclude')}</span>
+                        </label>
+                        <label className="switch">
+                          <input
+                            type="checkbox"
+                            checked={draft.calendarAllDay}
+                            disabled={busy || isClosed(task.status)}
+                            onChange={(e) => update('calendarAllDay', e.target.checked)}
+                          />
+                          <span className="switch-track" aria-hidden="true" />
+                          <span>{t('calendarAllDay')}</span>
+                        </label>
+                      </>
+                    )}
+                    {showTimedDuration(draft.due, draft.calendarAllDay) && (
                       <label className="field">
                         <span>{t('duration')}</span>
                         <span className="input-with-action">

@@ -271,6 +271,9 @@ class TestCalendarFeed(ApiTestCase):
         assert unset["duration_minutes"] is None
         assert timed["duration_minutes"] == 90
         assert horizon["duration_minutes"] == 90
+        assert unset["calendar_include"] is True
+        assert unset["calendar_all_day"] is False
+        assert horizon["calendar_all_day"] is True
 
         time.sleep(1.1)
         first_sequence = _sequence(long_event)
@@ -299,6 +302,79 @@ class TestCalendarFeed(ApiTestCase):
         assert "DTEND:20261224T143000Z" in restored
         assert _sequence(restored) > changed_sequence
         assert _last_modified(restored) >= _last_modified(changed)
+
+    def test_calendar_settings_control_include_and_all_day(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        self.boot_owner(tmp_path, monkeypatch)
+        timed = self.http.post(
+            "/api/tasks",
+            json={
+                "title": "Timed standup",
+                "priority": 2,
+                "due_at": "2026-12-24T14:00:00Z",
+                "due_horizon": "exact",
+            },
+            expect_status=201,
+        ).json()
+        horizon = self.http.post(
+            "/api/tasks",
+            json={
+                "title": "Week wrap",
+                "priority": 2,
+                "due_at": "2026-12-26T21:59:59.999Z",
+                "due_horizon": "week",
+                "duration_minutes": 90,
+            },
+            expect_status=201,
+        ).json()
+        feed = self._create_feed(name="calendar")
+        guest = self.http_for(self.fresh_client())
+
+        self.http.patch(
+            f"/api/tasks/{timed['id']}",
+            json={"calendar_all_day": True},
+        )
+        all_day = _vevent(
+            guest.get(f"/api/public/calendar/{feed['token']}.ics").body,
+            "Timed standup",
+        )
+        assert "DTSTART;VALUE=DATE:20261224" in all_day
+        assert "DTEND:" not in all_day
+
+        self.http.patch(
+            f"/api/tasks/{horizon['id']}",
+            json={"calendar_all_day": False},
+        )
+        timed_horizon = _vevent(
+            guest.get(f"/api/public/calendar/{feed['token']}.ics").body,
+            "Week wrap",
+        )
+        assert "DTSTART:20261226T215959Z" in timed_horizon
+        assert "DTEND:20261226T232959Z" in timed_horizon
+
+        self.http.patch(
+            f"/api/tasks/{timed['id']}",
+            json={"calendar_include": False},
+        )
+        body = guest.get(f"/api/public/calendar/{feed['token']}.ics").body
+        assert "SUMMARY:Timed standup" not in body
+        assert "SUMMARY:Week wrap" in body
+
+        hidden = self.http.post(
+            "/api/tasks",
+            json={
+                "title": "Hidden review",
+                "priority": 2,
+                "due_at": "2026-12-24T16:00:00Z",
+                "calendar_include": False,
+            },
+            expect_status=201,
+        ).json()
+        assert hidden["calendar_include"] is False
+        assert hidden["calendar_all_day"] is False
+        body = guest.get(f"/api/public/calendar/{feed['token']}.ics").body
+        assert "SUMMARY:Hidden review" not in body
 
 
 def _vevent(ics: str, summary: str) -> str:

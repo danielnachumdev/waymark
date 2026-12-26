@@ -33,7 +33,7 @@ from waymark.schemas import (
     TaskStatusIn,
     TaskUpdate,
 )
-from waymark.schemas.tasks import PAUSE_STATUSES
+from waymark.schemas.tasks import PAUSE_STATUSES, default_calendar_all_day
 from waymark.task_claims import TaskClaimService
 from waymark.task_links import TaskLinkService
 from waymark.task_outcomes import DoneOutcomeEnforcer, OutcomeSchemaCodec
@@ -373,6 +373,12 @@ class TaskService:
             due_at=body.due_at,
             due_horizon=self._due_horizon_for_create(body),
             duration_minutes=body.duration_minutes if body.due_at is not None else None,
+            calendar_include=body.calendar_include,
+            calendar_all_day=(
+                body.calendar_all_day
+                if body.calendar_all_day is not None
+                else default_calendar_all_day(self._due_horizon_for_create(body))
+            ),
             source="api" if principal.token else "ui",
             created_by_user_id=principal.user_id,
             created_by_token_id=principal.token_id,
@@ -470,6 +476,8 @@ class TaskService:
             "due_at",
             "due_horizon",
             "duration_minutes",
+            "calendar_include",
+            "calendar_all_day",
             "recurrence",
             "reminders",
             "parent_task_id",
@@ -511,6 +519,7 @@ class TaskService:
         self._apply_parent_change(task, principal, body, changes)
         self._apply_due_change(task, body, changes)
         self._apply_duration_change(task, body, changes)
+        self._apply_calendar_change(task, body, changes)
         self._apply_recurrence_change(task, body, changes)
         self._apply_reminders_change(task, body, changes)
         self._apply_external_id_change(task, body, changes)
@@ -662,10 +671,30 @@ class TaskService:
             horizon = body.due_horizon if body.due_horizon is not None else "exact"
             task.due_horizon = horizon
             changes["due_horizon"] = horizon
+            self._sync_calendar_all_day_default(task, body, changes)
             return
         if body.due_horizon is not None:
             task.due_horizon = body.due_horizon
             changes["due_horizon"] = body.due_horizon
+            self._sync_calendar_all_day_default(task, body, changes)
+
+    def _sync_calendar_all_day_default(
+        self, task: Task, body: TaskUpdate, changes: dict
+    ) -> None:
+        if body.calendar_all_day is not None:
+            return
+        task.calendar_all_day = default_calendar_all_day(task.due_horizon)
+        changes["calendar_all_day"] = task.calendar_all_day
+
+    def _apply_calendar_change(
+        self, task: Task, body: TaskUpdate, changes: dict
+    ) -> None:
+        if body.calendar_include is not None:
+            task.calendar_include = body.calendar_include
+            changes["calendar_include"] = task.calendar_include
+        if body.calendar_all_day is not None:
+            task.calendar_all_day = body.calendar_all_day
+            changes["calendar_all_day"] = task.calendar_all_day
 
     def _apply_duration_change(
         self, task: Task, body: TaskUpdate, changes: dict

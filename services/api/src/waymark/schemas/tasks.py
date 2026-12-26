@@ -26,6 +26,23 @@ DueHorizon = Literal[
     "year",
     "exact",
 ]
+DATE_ONLY_DUE_HORIZONS = frozenset(
+    {
+        "today",
+        "tomorrow",
+        "week",
+        "next_week",
+        "month",
+        "next_month",
+        "quarter",
+        "year",
+    }
+)
+
+
+def default_calendar_all_day(due_horizon: str | None) -> bool:
+    """Named horizon dues default to an all-day calendar event."""
+    return due_horizon in DATE_ONLY_DUE_HORIZONS
 
 # Inclusive bounds for optional calendar event length (minutes).
 MIN_DURATION_MINUTES = 1
@@ -53,6 +70,8 @@ class TaskCreate(BaseModel):
     duration_minutes: int | None = Field(
         default=None, ge=MIN_DURATION_MINUTES, le=MAX_DURATION_MINUTES
     )
+    calendar_include: bool = True
+    calendar_all_day: bool | None = None
     recurrence: RecurrenceIn | None = None
     reminders: list[TaskReminder] | None = None
     external_id: str | None = Field(default=None, min_length=1, max_length=255)
@@ -90,6 +109,8 @@ class TaskUpdate(BaseModel):
         default=None, ge=MIN_DURATION_MINUTES, le=MAX_DURATION_MINUTES
     )
     clear_duration_minutes: bool = False
+    calendar_include: bool | None = None
+    calendar_all_day: bool | None = None
     recurrence: RecurrenceIn | None = None
     clear_recurrence: bool = False
     reminders: list[TaskReminder] | None = None
@@ -183,6 +204,8 @@ class TaskOut(BaseModel):
     due_at: datetime | None
     due_horizon: DueHorizon | None = None
     duration_minutes: int | None = None
+    calendar_include: bool = True
+    calendar_all_day: bool = False
     recurrence: RecurrenceRule | None = None
     recurrence_summary: str | None = None
     reminders: list[TaskReminder] = Field(default_factory=list)

@@ -72,6 +72,38 @@ class TestTaskDuration(ApiTestCase):
         assert cleared["due_at"] is None
         assert cleared["duration_minutes"] is None
 
+    def test_horizon_change_resets_all_day_unless_overridden(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        self.boot_owner(tmp_path, monkeypatch)
+        task_id = self.http.post(
+            "/api/tasks",
+            json={
+                "title": "Demo week",
+                "due_at": "2026-12-26T21:59:59Z",
+                "due_horizon": "week",
+            },
+            expect_status=201,
+        ).json()["id"]
+        detail = self.http.get(f"/api/tasks/{task_id}").json()["task"]
+        assert detail["calendar_all_day"] is True
+
+        exact = self.http.patch(
+            f"/api/tasks/{task_id}",
+            json={"due_at": "2026-12-24T14:00:00Z", "due_horizon": "exact"},
+        ).json()
+        assert exact["calendar_all_day"] is False
+
+        kept = self.http.patch(
+            f"/api/tasks/{task_id}",
+            json={
+                "due_at": "2026-12-26T21:59:59Z",
+                "due_horizon": "week",
+                "calendar_all_day": False,
+            },
+        ).json()
+        assert kept["calendar_all_day"] is False
+
     def test_rejects_duration_with_clear_flags(self, tmp_path, monkeypatch) -> None:
         self.boot_owner(tmp_path, monkeypatch)
         task_id = self.http.post(

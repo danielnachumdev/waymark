@@ -38,7 +38,8 @@ class TaskTools:
             description=(
                 "Create a task (POST /api/tasks). Requires title; optional description, "
                 "priority (1-4), parent_task_id, due_at (ISO), "
-                "duration_minutes (optional timed event length), external_id."
+                "duration_minutes (optional timed event length), "
+                "calendar_include, calendar_all_day, external_id."
             ),
         )
         server.add_tool(
@@ -110,6 +111,8 @@ class TaskTools:
         parent_task_id: str | None = None,
         due_at: str | None = None,
         duration_minutes: int | None = None,
+        calendar_include: bool = True,
+        calendar_all_day: bool | None = None,
         external_id: str | None = None,
     ) -> Any:
         def run(session: PrincipalSession) -> Any:
@@ -120,6 +123,8 @@ class TaskTools:
                 parent_task_id=parent_task_id,
                 due_at=due_at,
                 duration_minutes=duration_minutes,
+                calendar_include=calendar_include,
+                calendar_all_day=calendar_all_day,
                 external_id=external_id,
             )
             task, _created = TaskService(session.db).create(session.principal, body)
@@ -137,6 +142,8 @@ class TaskTools:
         clear_due_at: bool = False,
         duration_minutes: int | None = None,
         clear_duration_minutes: bool = False,
+        calendar_include: bool | None = None,
+        calendar_all_day: bool | None = None,
         parent_task_id: str | None = None,
         clear_parent: bool = False,
     ) -> Any:
@@ -149,6 +156,8 @@ class TaskTools:
                 clear_due_at=clear_due_at,
                 duration_minutes=duration_minutes,
                 clear_duration_minutes=clear_duration_minutes,
+                calendar_include=calendar_include,
+                calendar_all_day=calendar_all_day,
                 parent_task_id=parent_task_id,
                 clear_parent=clear_parent,
             )
