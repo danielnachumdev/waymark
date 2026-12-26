@@ -34,6 +34,7 @@ capture:
   viewport: [1440, 900]
   layouts:
     desktop: [1440, 900]
+    mobile: [390, 844]
   proof_layouts: [desktop]
   ready_attempts: 24
   ready_js: >-

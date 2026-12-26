@@ -141,7 +141,7 @@ type Props = {
 }
 
 export function TaskDetailPage({ externalShareToken }: Props = {}) {
-  const { t } = useTranslation(['detail', 'tasks', 'common', 'externalShare'])
+  const { t } = useTranslation(['detail', 'tasks', 'common', 'externalShare', 'artifacts'])
   const { id } = useParams()
   const navigate = useNavigate()
   const confirm = useConfirm()
@@ -159,10 +159,10 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [completeOpen, setCompleteOpen] = useState(false)
   const [notesMode, setNotesMode] = useState<'edit' | 'preview'>('preview')
+  const railStacked = useMediaQuery('(max-width: 1100px)')
   const [sideCollapsed, setSideCollapsed] = useState(false)
   const [railWidthPx, setRailWidthPx] = useState(DETAIL_RAIL_DEFAULT_PX)
   const [activityTick, setActivityTick] = useState(0)
-  const railStacked = useMediaQuery('(max-width: 1100px)')
   const { busy, error, setError, run } = useAction()
   const dueInputRef = useRef<DateTimeFieldHandle>(null)
   const taskId = detail?.task.id ?? routeTaskId
@@ -369,6 +369,22 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
   function update<K extends keyof Draft>(key: K, value: Draft[K]) {
     setDraft((prev) => (prev ? { ...prev, [key]: value } : prev))
   }
+
+  const jumpToSection = useCallback((id: string) => {
+    if (id === 'task-details') setSideCollapsed(false)
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const scroll = () => {
+      document.getElementById(id)?.scrollIntoView({
+        behavior: reduceMotion ? 'auto' : 'smooth',
+        block: 'start',
+      })
+    }
+    if (id === 'task-details') {
+      window.requestAnimationFrame(() => window.requestAnimationFrame(scroll))
+      return
+    }
+    scroll()
+  }, [])
 
   async function changeStatus(next: string) {
     if (!detail) return
@@ -747,8 +763,28 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
           </header>
         </div>
 
+        {railStacked && (
+          <nav className="detail-jump" aria-label={t('jumpNav')}>
+            <button type="button" className="detail-jump-link" onClick={() => jumpToSection('task-description')}>
+              {t('description')}
+            </button>
+            {canComment && (
+              <button type="button" className="detail-jump-link" onClick={() => jumpToSection('task-comment')}>
+                {t('tasks:commentAdd')}
+              </button>
+            )}
+            <button type="button" className="detail-jump-link" onClick={() => jumpToSection('task-activity')}>
+              {t('activity.title')}
+            </button>
+            <button type="button" className="detail-jump-link" onClick={() => jumpToSection('task-details')}>
+              {t('sidePanel')}
+            </button>
+          </nav>
+        )}
+
         <div className="detail-main">
           <Section
+            id="task-description"
             icon="text"
             title={t('description')}
             headingId="description-label"
@@ -800,6 +836,7 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
           </Section>
           {!isExternal && (
             <CommentsSection
+              id="task-comment"
               taskId={taskId}
               artifacts={detail.artifacts}
               tasks={allTasks}
@@ -813,6 +850,7 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
             />
           )}
           <ActivitySection
+            id="task-activity"
             taskId={taskId}
             artifacts={detail.artifacts}
             tasksById={tasksById}
@@ -829,6 +867,7 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
         </div>
 
         <aside
+          id="task-details"
           className={sideCollapsed ? 'detail-rail collapsed' : 'detail-rail'}
           aria-label={t('sidePanel')}
         >
@@ -846,6 +885,23 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
             <div className="detail-rail-chrome">
               {(!sideCollapsed || railStacked) && (
                 <span className="detail-rail-label">{t('sidePanel')}</span>
+              )}
+              {sideCollapsed && railStacked && (
+                <span className="detail-rail-summary">
+                  <StatusBadge status={task.status} />
+                  <PriorityBadge priority={task.priority} />
+                  <DueBadge due={task.due_at} closed={Boolean(task.completed_at)} />
+                  {detail.artifacts.length > 0 && (
+                    <span className="muted small">
+                      {t('artifacts:title')} {detail.artifacts.length}
+                    </span>
+                  )}
+                  {shares.length > 0 && (
+                    <span className="muted small">
+                      {t('sharing.title')} {shares.length}
+                    </span>
+                  )}
+                </span>
               )}
               <button
                 type="button"
@@ -945,11 +1001,14 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
                       </span>
                     </label>
                     {!isClosed(task.status) && (
-                      <HorizonDueChips
-                        disabled={busy}
-                        exactActive={Boolean(draft.due)}
-                        onChoose={applyDueHorizon}
-                      />
+                      <div className="horizon-block">
+                        <span className="horizon-label">{t('dueQuick')}</span>
+                        <HorizonDueChips
+                          disabled={busy}
+                          exactActive={Boolean(draft.due)}
+                          onChoose={applyDueHorizon}
+                        />
+                      </div>
                     )}
                     {!isExternal && (
                       <RecurrenceEditor
@@ -1039,6 +1098,7 @@ export function TaskDetailPage({ externalShareToken }: Props = {}) {
             </div>
 
             <div className="detail-side detail-related">
+              <p className="detail-related-heading">{t('related')}</p>
               <LinksSection
                 taskId={taskId}
                 links={detail.links ?? []}

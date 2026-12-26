@@ -53,6 +53,8 @@ type Props = {
   canManageShares?: boolean
   /** When true, only the composer is shown (feed lives in ActivitySection). */
   composerOnly?: boolean
+  /** Element id for in-page jumps / hash targets. */
+  id?: string
   onChanged: () => Promise<void>
 }
 
@@ -108,6 +110,7 @@ export function CommentsSection({
   canAttach = false,
   canManageShares = false,
   composerOnly = false,
+  id,
   onChanged,
 }: Props) {
   const { t } = useTranslation(['tasks', 'common', 'detail'])
@@ -329,8 +332,9 @@ export function CommentsSection({
 
   return (
     <Section
+      id={id}
       icon="message"
-      title={composerOnly ? t('commentSubmit') : t('comments')}
+      title={composerOnly ? t('commentAdd') : t('comments')}
       count={composerOnly || comments == null ? undefined : comments.length}
       variant={composerOnly ? 'plain' : 'card'}
     >
