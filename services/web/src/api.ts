@@ -135,6 +135,10 @@ export type Task = {
     | null
   /** Optional timed calendar event length in minutes; null = default 30. */
   duration_minutes?: number | null
+  /** Include this task in ICS calendar feeds. */
+  calendar_include?: boolean
+  /** Show the ICS event as all-day instead of starting at the due time. */
+  calendar_all_day?: boolean
   /** Advance-in-place recurrence; null when not recurring. */
   recurrence?: TaskRecurrence | null
   /** Locale-neutral English summary from the API. */

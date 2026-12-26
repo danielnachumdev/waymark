@@ -142,13 +142,14 @@ class TaskGateway:
         self,
         accessible_ids: Select[tuple[int]],
     ) -> list[Task]:
-        """Non-archived, non-terminal tasks that have a due date."""
+        """Open dated tasks included in the owner's calendar feed."""
         stmt = (
             select(Task)
             .where(Task.id.in_(accessible_ids))
             .where(Task.archived_at.is_(None))
             .where(Task.status.notin_(_CLOSED_STATUSES))
             .where(Task.due_at.is_not(None))
+            .where(Task.calendar_include.is_(True))
             .order_by(nulls_last(Task.due_at.asc()), Task.id.asc())
         )
         return list(self._db.scalars(stmt).all())

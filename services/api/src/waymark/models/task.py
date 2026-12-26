@@ -68,6 +68,9 @@ class Task(Base):
     due_horizon: Mapped[str | None] = mapped_column(String(16), nullable=True)
     # Optional timed-event length in minutes; null = ICS default 30-minute block.
     duration_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Per-task ICS settings. Include defaults on; all-day defaults from the due horizon.
+    calendar_include: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    calendar_all_day: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     # JSON RecurrenceRule; null = not recurring (advance-in-place on done).
     recurrence_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     # JSON list of relative due reminders (ICS VALARM); null = none.

@@ -39,7 +39,8 @@ class TaskTools:
             description=(
                 "Create a task (POST /api/tasks). Requires title; optional description, "
                 "priority (1-4), parent_task_id, due_at (ISO), "
-                "duration_minutes (optional timed event length), external_id."
+                "duration_minutes (optional timed event length), "
+                "calendar_include, calendar_all_day, external_id."
             ),
         )
         server.add_tool(
@@ -98,6 +99,8 @@ class TaskTools:
         parent_task_id: str | None = None,
         due_at: str | None = None,
         duration_minutes: int | None = None,
+        calendar_include: bool | None = None,
+        calendar_all_day: bool | None = None,
         external_id: str | None = None,
     ) -> Any:
         body: dict[str, Any] = {"title": title, "priority": priority}
@@ -109,6 +112,10 @@ class TaskTools:
             body["due_at"] = due_at
         if duration_minutes is not None:
             body["duration_minutes"] = duration_minutes
+        if calendar_include is not None:
+            body["calendar_include"] = calendar_include
+        if calendar_all_day is not None:
+            body["calendar_all_day"] = calendar_all_day
         if external_id is not None:
             body["external_id"] = external_id
         return call_or_error(lambda: self._http.post("/api/tasks", json=body))
@@ -123,6 +130,8 @@ class TaskTools:
         clear_due_at: bool = False,
         duration_minutes: int | None = None,
         clear_duration_minutes: bool = False,
+        calendar_include: bool | None = None,
+        calendar_all_day: bool | None = None,
         parent_task_id: str | None = None,
         clear_parent: bool = False,
     ) -> Any:
@@ -141,6 +150,10 @@ class TaskTools:
             body["duration_minutes"] = duration_minutes
         if clear_duration_minutes:
             body["clear_duration_minutes"] = True
+        if calendar_include is not None:
+            body["calendar_include"] = calendar_include
+        if calendar_all_day is not None:
+            body["calendar_all_day"] = calendar_all_day
         if parent_task_id is not None:
             body["parent_task_id"] = parent_task_id
         if clear_parent:

@@ -16,18 +16,6 @@ _REFRESH_TTL = "PT30M"
 _SCHEDULE_REVISION_AT = datetime(2026, 12, 22, 9, 0, tzinfo=UTC)
 _SEQUENCE_EPOCH = datetime(2020, 1, 1, tzinfo=UTC)
 _SCHEDULE_REVISION = 1
-_DATE_ONLY_HORIZONS = frozenset(
-    {
-        "today",
-        "tomorrow",
-        "week",
-        "next_week",
-        "month",
-        "next_month",
-        "quarter",
-        "year",
-    }
-)
 FeedMode = Literal["full", "redacted"]
 
 
@@ -119,9 +107,9 @@ class CalendarIcsBuilder:
     def _schedule(self, event: Event, task: Task) -> None:
         due = task.due_at
         assert due is not None
-        # Named horizons stay all-day VALUE=DATE even if duration_minutes is stored.
-        # Duration applies only to timed events: due_horizon exact, or unset with a due time.
-        if task.due_horizon in _DATE_ONLY_HORIZONS:
+        # All-day is a per-task setting. Named horizons default to all-day.
+        # Duration applies only when the event starts at the due time.
+        if task.calendar_all_day:
             event.add("dtstart", due.date())
             return
         start = UTCDateTime.normalize(due)
