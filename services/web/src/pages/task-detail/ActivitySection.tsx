@@ -576,6 +576,8 @@ type Props = {
   loadFeed?: (order: 'asc' | 'desc') => Promise<ActivityFeed>
   /** Scope for artifact blob previews (e.g. `public:<token>`). */
   contentTaskId?: string
+  /** Element id for in-page jumps / hash targets. */
+  id?: string
 }
 
 const ORDER_KEY = 'waymark.activityOrder'
@@ -606,6 +608,7 @@ export function ActivitySection({
   readOnly = false,
   loadFeed,
   contentTaskId,
+  id,
 }: Props) {
   const { t } = useTranslation('detail')
   const { status } = useAuth()
@@ -756,7 +759,11 @@ export function ActivitySection({
   }
 
   return (
-    <section className="activity-timeline-block" aria-labelledby="activity-heading">
+    <section
+      id={id}
+      className="activity-timeline-block"
+      aria-labelledby="activity-heading"
+    >
       <header className="activity-timeline-header">
         <h2 id="activity-heading">
           <Icon name="activity" />
