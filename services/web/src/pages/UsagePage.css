@@ -1,5 +1,6 @@
 .page .progress-graph-empty,
 .page .hbars,
-.page .seg-bar {
+.page .seg-bar,
+.page .sparkline-chart {
   margin: 0.35rem 0 0.85rem;
 }
